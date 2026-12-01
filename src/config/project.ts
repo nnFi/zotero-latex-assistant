@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
-import type { LibraryRef, ProjectConfig } from "../shared/types";
+import type { LibraryRef, ProjectConfig, OcrSettings } from "../shared/types";
 import { isRecord, libraryPrefix, validateKey } from "../zotero/validation";
 import { validateCitationKey } from "../biblatex/keys";
 import { canonicalLocale } from "../biblatex/language";
 import { validateBiblatexStyle } from "../biblatex/styles";
 import { texArgument, texCode, texCommandMatches } from "../biblatex/texSyntax";
+import { isOcrModel } from "../ocr/models";
 
 export const CONFIG_FILE = ".zotero/config.json";
 
@@ -68,6 +69,17 @@ export function parseProjectConfig(value: unknown): ProjectConfig {
     throw new Error("Collection, imported sources and server ID require a library binding.");
   }
   if (new Set(keys).size !== keys.length) throw new Error("Duplicate Zotero keys in the import list.");
+  let ocr: OcrSettings | undefined;
+  if (value.ocr !== undefined) {
+    const settings = value.ocr;
+    if (!isRecord(settings) || typeof settings.enabled !== "boolean"
+      || (settings.model !== null && !isOcrModel(settings.model))
+      || (settings.enabled && settings.model === null)
+      || Object.keys(settings).some((key) => key !== "enabled" && key !== "model")) {
+      throw new Error("Invalid OCR configuration: supply enabled and model (ocria-nano, granite-docling-500m or null). Enabled Markdown requires a model.");
+    }
+    ocr = { enabled: settings.enabled, model: settings.model };
+  }
   return {
     version: 1, library, collectionKey: value.collectionKey,
     bibFile: value.bibFile === "" ? "" : validateBibFile(value.bibFile), citationStyle: value.citationStyle,
@@ -76,6 +88,7 @@ export function parseProjectConfig(value: unknown): ProjectConfig {
     ...(citationKeys ? { citationKeys } : {}),
     ...(value.citationLocale !== undefined ? { citationLocale: canonicalLocale(value.citationLocale) } : {}),
     ...(typeof value.serverId === "string" ? { serverId: value.serverId } : {}),
+    ...(ocr ? { ocr } : {}),
   };
 }
 
@@ -151,7 +164,7 @@ export async function saveProjectConfig(root: string, config: ProjectConfig, exp
 export interface ProjectFileChange { readonly path: string; readonly text: string; readonly previous: string | undefined }
 
 /** Preflight every file, back up originals, and roll back completed writes on failure. */
-export async function writeProjectChanges(root: string, changes: readonly ProjectFileChange[], kind: "style" | "bibliography" | "migration" | "reset" = "style"): Promise<string | undefined> {
+export async function writeProjectChanges(root: string, changes: readonly ProjectFileChange[], kind: "style" | "bibliography" | "migration" | "reset" | "mcp" = "style"): Promise<string | undefined> {
   if (!changes.length) return undefined;
   if (new Set(changes.map((change) => change.path)).size !== changes.length) throw new Error("Duplicate project file changes.");
   for (const change of changes) {

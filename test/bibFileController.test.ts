@@ -21,6 +21,7 @@ function controller(root: string, options: { files?: string[]; target?: string; 
   const pickerEntries: { value?: string; description?: string }[][] = [];
   const subscription = () => ({ dispose() {} });
   const fakeVscode = {
+    Uri: { joinPath: (base: { fsPath: string }, ...parts: string[]) => ({ fsPath: path.join(base.fsPath, ...parts) }) },
     workspace: { workspaceFolders: [folder], textDocuments: options.dirty ? [{ uri: { fsPath: path.join(root, options.dirty) }, isDirty: true }] : [],
       createFileSystemWatcher: () => ({ onDidChange: subscription, onDidCreate: subscription, onDidDelete: subscription }),
       onDidChangeWorkspaceFolders: subscription, getConfiguration: () => ({ get: (_key: string, fallback: unknown) => fallback }),
@@ -58,7 +59,7 @@ function controller(root: string, options: { files?: string[]; target?: string; 
 }
 const main = '\\documentclass{article}\n\\usepackage[style=numeric]{biblatex}\n\\addbibresource{refs.bib}\n\\begin{document}\\autocite{Stable2024}\\printbibliography\\end{document}\n';
 const bib = '@book{Stable2024,title={Manual bibliography contents}}\n';
-const config = { ...newProjectConfig(), library: { type: "user" as const, id: 0 }, bibFile: "refs.bib", citationStyle: "numeric",
+const config = { ...newProjectConfig(), ocr: { enabled: false, model: null }, library: { type: "user" as const, id: 0 }, bibFile: "refs.bib", citationStyle: "numeric",
   importedItemKeys: ["ITEM0001"], citationKeys: { ITEM0001: "Stable2024" } };
 
 async function setup(root: string): Promise<void> {

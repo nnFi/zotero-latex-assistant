@@ -27,6 +27,7 @@ import { ZoteroError } from "../shared/errors";
 import { citationDeletionPreview, planCitationDeletion, planTexCitationRemoval } from "../biblatex/deletion";
 import { planCollectionChange } from "../biblatex/collectionChange";
 import { mcpSetupOptions } from "./mcpSetupOptions";
+import { chooseProjectOcr } from "./ocrCommands";
 
 interface TreeSelection {
   readonly data?: { readonly kind: string; readonly library?: LibraryRef; readonly collection?: ZoteroCollection; readonly item?: ZoteroItem };
@@ -52,6 +53,7 @@ export class ProjectController {
         (selection?: TreeSelection) => this.run(() => action(selection))));
     };
     command("configureProject", () => this.configure());
+    command("configureOcr", async () => { const folder = await this.folder(); if (folder) await chooseProjectOcr(this, folder, vscode); });
     command("connectProject", (selection) => this.connect(selection));
     command("selectCitationStyle", () => this.editStyle());
     command("selectBibFile", () => this.editBibFile());
@@ -107,6 +109,7 @@ export class ProjectController {
           const exists = config.bibFile ? await readProjectText(folder.uri.fsPath, config.bibFile) !== undefined : false;
           const library = config.library ? `${config.library.type}/${config.library.id}, collection ${config.collectionKey || "entire library"}` : "Library not set yet";
           this.output.appendLine(`${folder.name}: ${library}, ${config.bibFile ? `${config.bibFile}${exists ? " found" : " (created on first import)"}` : ".bib file not set yet"}.`);
+          await chooseProjectOcr(this, folder, vscode, true);
         } else {
           const discovery = await this.discover(folder);
           this.output.appendLine(`${folder.name}: not linked to Zotero yet.${discovery.detected ? ` ${discovery.detected} detected automatically.` : ""}`);
@@ -302,11 +305,13 @@ export class ProjectController {
       // Eine Statusmeldung darf die Projektsperre nicht bis zum Schließen der Meldung halten.
       void vscode.window.showInformationMessage(`Library for ${folder.name} set.${next.bibFile ? "" : " The .bib file can be set separately."}`);
     });
+    await chooseProjectOcr(this, folder, vscode, true);
   }
 
   private async configure(): Promise<void> {
     const choice = await vscode.window.showQuickPick([
       { label: "Set library", command: "connectProject" },
+      { label: "PDF-to-Markdown / OCR models", description: "Enable Markdown, install or switch a project-local model", command: "configureOcr" },
       ...mcpSetupOptions.map(({ command, label }) => ({ label: `Set up ${label} MCP connection`, command })),
       { label: "Set .bib file", command: "selectBibFile" },
       { label: "Change citation style", command: "selectCitationStyle" },
@@ -394,6 +399,7 @@ export class ProjectController {
       this.log(`BibLaTeX resource ${bibFile}: ${changes.length} LaTeX file(s) updated. Backup: ${backup}`);
       void vscode.window.showInformationMessage(`Project .bib: ${bibFile}. ${changes.length} LaTeX file(s) updated.`);
     });
+    await chooseProjectOcr(this, folder, vscode, true);
   }
 
   async migrateCitationKeys(): Promise<void> {

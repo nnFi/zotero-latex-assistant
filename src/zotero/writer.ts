@@ -2,7 +2,7 @@ import { ZoteroClient, type ZoteroClientOptions } from "./client";
 import { ZoteroError } from "../shared/errors";
 import type { LibraryRef, ZoteroCollectionDetail, ZoteroItemDetail } from "../shared/types";
 import { isRecord, isTrashedData, libraryPrefix, validateKey } from "./validation";
-import type { UploadPdf } from "./attachmentFiles";
+import type { UploadAttachmentFile } from "./attachmentFiles";
 
 // Explicit no-write rejections only. Timeouts, unknown statuses and 5xx remain uncertain.
 const rejectedWithoutWrite = (status: unknown): boolean => typeof status === "number"
@@ -118,15 +118,15 @@ export class ZoteroWriter extends ZoteroClient {
     return saved;
   }
 
-  /** Three-phase local upload. Never replace an existing file or send PDF bytes to a remote host. */
-  async uploadNewPdf(library: LibraryRef, serverId: string, attachmentKey: string, pdf: UploadPdf,
-    preflight: () => Promise<void>): Promise<void> {
+  /** Three-phase upload to local Zotero storage; existing files are never replaced. */
+  async uploadNewFile(library: LibraryRef, serverId: string, attachmentKey: string, file: UploadAttachmentFile,
+    contentType: "application/pdf" | "text/markdown", preflight: () => Promise<void>): Promise<void> {
     const endpoint = `${libraryPrefix(library)}/items/${validateKey(attachmentKey)}/file`;
     const headers = { "Content-Type": "application/x-www-form-urlencoded", "If-None-Match": "*" };
     // Encode spaces as %20: older local Zotero versions treat form '+' literally in filenames.
     const form = (params: Record<string, string>) => new URLSearchParams(params).toString().replace(/\+/g, "%20");
-    const response = await this.authorizedWrite(serverId, endpoint, "POST", form({ md5: pdf.md5, filename: pdf.filename,
-      filesize: String(pdf.sizeBytes), mtime: String(Math.max(0, pdf.mtimeMs)), contentType: "application/pdf" }), headers, preflight, false);
+    const response = await this.authorizedWrite(serverId, endpoint, "POST", form({ md5: file.md5, filename: file.filename,
+      filesize: String(file.sizeBytes), mtime: String(Math.max(0, file.mtimeMs)), contentType }), headers, preflight, false);
     const authorization = await this.readJson(response);
     if (!isRecord(authorization)) throw new ZoteroError("INVALID_RESPONSE", "Invalid local file upload authorization.");
     if (authorization.exists === 1) return;
@@ -137,19 +137,19 @@ export class ZoteroWriter extends ZoteroClient {
     if (connection.serverId !== serverId || upload.origin !== base.origin || upload.username || upload.password || upload.search || upload.hash
       || typeof authorization.uploadKey !== "string" || !/^[a-zA-Z0-9]{32}$/.test(authorization.uploadKey)
       || upload.pathname !== `/api/local/uploads/${authorization.uploadKey}`
-      || authorization.contentType !== "application/pdf" || authorization.prefix !== "" || authorization.suffix !== "") {
+      || authorization.contentType !== contentType || authorization.prefix !== "" || authorization.suffix !== "") {
       throw new ZoteroError("INVALID_RESPONSE", "Upload must target this Zotero instance's local raw-file endpoint.");
     }
     await preflight();
     const uploaded = await this.request(upload.pathname.slice("/api/".length), {
-      method: "POST", headers: { "Content-Type": "application/pdf" },
-      body: new Uint8Array(pdf.data), signal: AbortSignal.timeout(60000),
+      method: "POST", headers: { "Content-Type": contentType },
+      body: new Uint8Array(file.data), signal: AbortSignal.timeout(60000),
     });
     await uploaded.body?.cancel();
-    if (uploaded.status !== 201) throw new ZoteroError("INVALID_RESPONSE", "Zotero did not confirm receiving the PDF bytes.");
+    if (uploaded.status !== 201) throw new ZoteroError("INVALID_RESPONSE", "Zotero did not confirm receiving the file bytes.");
     const registered = await this.authorizedWrite(serverId, endpoint, "POST", form({ upload: authorization.uploadKey }), headers, preflight, false);
     await registered.body?.cancel();
-    if (registered.status !== 204) throw new ZoteroError("INVALID_RESPONSE", "Zotero did not confirm registering the PDF file.");
+    if (registered.status !== 204) throw new ZoteroError("INVALID_RESPONSE", "Zotero did not confirm registering the file.");
   }
 
   private async authorizedWrite(serverId: string, path: string, method: "POST" | "PATCH" | "DELETE", body: unknown,

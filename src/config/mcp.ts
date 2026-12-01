@@ -1,12 +1,12 @@
 import * as path from "node:path";
-import { access, stat } from "node:fs/promises";
-import { constants } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { parse as parseToml } from "smol-toml";
 import { applyEdits, getNodeValue, modify, parseTree, type Node, type ParseError } from "jsonc-parser";
-import { readProjectText, writeProjectText } from "./project";
+import { projectPath, readProjectText, writeProjectChanges, writeProjectText } from "./project";
 import { isRecord } from "../zotero/validation";
 
 export interface McpLaunch { command: string; args: string[] }
+export const PROJECT_MCP_SERVER = ".zotero/mcp/server.cjs";
 const clientConfigs = {
   codex: { file: ".codex/config.toml", update: codexConfig },
   claude: { file: ".mcp.json", update: claudeConfig },
@@ -17,11 +17,6 @@ export type McpClient = keyof typeof clientConfigs;
 
 export function mcpConfigFile(client: McpClient): string {
   return clientConfigs[client].file;
-}
-export async function validateMcpServerPath(server: string): Promise<void> {
-  if (!path.isAbsolute(server) || path.extname(server) !== ".cjs") throw new Error("Select an existing local .cjs MCP server file.");
-  if (!(await stat(server)).isFile()) throw new Error("Select a .cjs file, not a directory.");
-  await access(server, constants.R_OK);
 }
 export function mcpLaunch(project: string, server: string, node: string, apiUrl: string, timeoutMs: number): McpLaunch {
   if (!path.isAbsolute(project) || !path.isAbsolute(server) || !node.trim()) throw new Error("MCP requires absolute project and server paths and a Node.js executable.");
@@ -112,5 +107,23 @@ export async function configureMcp(root: string, client: McpClient, launch: McpL
   const previous = await readProjectText(root, file);
   const next = update(previous, launch);
   await writeProjectText(root, file, next, previous);
+  return file;
+}
+
+/** Deploy the installed bundle and its project configuration together, without running the server. */
+export async function configureBundledMcp(root: string, client: McpClient, bundledServer: string,
+  node: string, apiUrl: string, timeoutMs: number): Promise<string> {
+  const server = await projectPath(root, PROJECT_MCP_SERVER);
+  const launch = mcpLaunch(root, server, node, apiUrl, timeoutMs);
+  const { file, update } = clientConfigs[client];
+  const previous = await readProjectText(root, file);
+  const text = update(previous, launch);
+  const serverText = await readFile(bundledServer, "utf8");
+  const previousServer = await readProjectText(root, PROJECT_MCP_SERVER);
+  const changes = [
+    { path: PROJECT_MCP_SERVER, text: serverText, previous: previousServer },
+    { path: file, text, previous },
+  ].filter((change) => change.text !== change.previous);
+  await writeProjectChanges(root, changes, "mcp");
   return file;
 }

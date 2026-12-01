@@ -3,43 +3,45 @@
 Der MCP ist ein lokaler Server. Die KI-Anwendung startet ihn mit Node.js.
 Du musst ihn nicht zusätzlich im Terminal starten.
 
-## Wo finde ich die Serverdatei?
+## Automatische Einrichtung und Serverdatei
 
-Im Projekt: **[`dist/mcp/server.cjs`](dist/mcp/server.cjs)**.
-Auf deinem Rechner:
+Die installierte VSIX enthält den fertigen Server. Im Zotero-Zahnradmenü den
+passenden **Set up … MCP connection**-Befehl für VS Code / Copilot, Codex,
+Claude oder Cursor wählen. Die Erweiterung kopiert den Server automatisch nach
+**`.zotero/mcp/server.cjs` im ausgewählten Schreibprojekt** und öffnet die
+passende Client-Konfiguration. Du musst keine Serverdatei herunterladen oder auswählen.
+Node.js 20+ bleibt zum Ausführen erforderlich; ein globales MCP-SDK ist nicht nötig.
 
-```text
-/home/finn/CodeProjekte/zotero-latex-assistant/dist/mcp/server.cjs
-```
+Nach einem Update der Erweiterung denselben Einrichtungsbefehl erneut ausführen
+und den MCP im KI-Client neu starten. Dadurch wird die Projektkopie auf die Version
+aus der installierten Erweiterung gebracht. Aktivierung allein aktualisiert keine
+Projektkopien. Geänderte Dateien werden unter `.zotero/backups/mcp-…/` gesichert.
+Offene, ungespeicherte Änderungen an Client-Konfiguration oder Serverdatei zuerst speichern.
 
-In VS Code mit **Strg+P** öffnen oder **dist → mcp → server.cjs** aufklappen.
-Unsere Projekteinstellung hat bisher den gesamten `dist`-Ordner ausgeblendet.
-Das ist jetzt für die Serverdatei behoben; gebaute Tests und Hilfsdateien bleiben
-ausgeblendet. Die normale Textsuche durchsucht `dist` weiterhin nicht.
-
-Die `server.cjs` enthält die benötigten Laufzeitbibliotheken. Du kannst sie in
-einen anderen Ordner kopieren und den Pfad in deiner MCP-Konfiguration ändern.
-Falls sie nach einem frischen Checkout fehlt: `npm ci` und `npm run compile`
-im Repository ausführen. Im installierten Erweiterungspaket liegt sie ebenfalls
-unter `dist/mcp/server.cjs` innerhalb des Erweiterungsordners.
+Für die manuelle Einrichtung oder den eigenständigen Betrieb ohne Erweiterung
+liegt zusätzlich **[`mcp-latest.cjs`](mcp-latest.cjs)** im Repository. Diese Datei
+enthält alle Laufzeitbibliotheken und kann in einen beliebigen Ordner kopiert werden.
+Beim Entwickeln erzeugt `npm run compile` außerdem `dist/mcp/server.cjs` und
+aktualisiert `mcp-latest.cjs`. Die folgenden manuellen Beispiele verwenden eine
+separat abgelegte Kopie unter `/absoluter/pfad/mcp-latest.cjs`; den Pfad anpassen.
 
 ## Welche Angaben brauche ich?
 
-| Feld | Wert für deinen Rechner |
+| Feld | Wert für eine manuelle Einrichtung |
 | --- | --- |
 | Name | `zotero_latex_assistant` |
 | Typ / Transport | **STDIO**, lokaler Befehlsserver |
 | Command / Programm | `/usr/bin/node` |
-| Args / Argumente | `["/home/finn/CodeProjekte/zotero-latex-assistant/dist/mcp/server.cjs"]` |
+| Args / Argumente | `["/absoluter/pfad/mcp-latest.cjs"]` |
 | URL, Token, zusätzliche Umgebungsvariablen | Für diese Verbindung nicht erforderlich |
 
 Falls der Dialog einen einzigen Startbefehl verlangt:
 
 ```sh
-/usr/bin/node /home/finn/CodeProjekte/zotero-latex-assistant/dist/mcp/server.cjs
+/usr/bin/node /absoluter/pfad/mcp-latest.cjs
 ```
 
-Node.js 20+ ist nötig; auf diesem Rechner ist Version 22 installiert.
+Node.js 20+ ist nötig. Den Programmpfad bei Bedarf an die eigene Installation anpassen.
 Für Bibliothekszugriff Zotero auf demselben Rechner starten und unter
 **Einstellungen → Erweitert** die Kommunikation mit anderen Anwendungen erlauben.
 Lokales Lesen braucht keinen Zotero-API-Key. Neue Kandidaten kann PubCheck auch
@@ -50,11 +52,12 @@ ohne laufendes Zotero prüfen.
 Diese Einrichtung gilt für den **Copilot-Chat**. Für den Codex-Chat den nächsten
 Abschnitt verwenden.
 
-### Über die Zotero-Erweiterung (ab Version 0.7.2)
+### Über die Zotero-Erweiterung
 
 1. Das Schreibprojekt öffnen und **Zotero: Set up VS Code / Copilot MCP connection**
    in der Befehlspalette oder im Zotero-Zahnradmenü wählen.
-2. Die lokale `.cjs`-Serverdatei auswählen, etwa `mcp-latest.cjs` aus diesem Repository.
+2. Die Erweiterung legt den mitgelieferten Server unter `.zotero/mcp/server.cjs`
+   im gewählten Projekt ab und trägt dessen absoluten Pfad ein.
 3. Die Erweiterung öffnet die fertige **`.vscode/mcp.json`** im gewählten Projekt.
 4. **MCP: List Servers → zotero_latex_assistant → Start / Restart** wählen
    und eine angezeigte Vertrauensabfrage bestätigen.
@@ -65,7 +68,7 @@ Abschnitt verwenden.
 
 Node.js 20+ muss installiert sein. Bei Bedarf unter `zoteroLatexAssistant.nodePath`
 den vollständigen Node-Pfad setzen. Eine offene, ungespeicherte MCP-Konfiguration
-zuerst speichern. Details zum [Konfigurationsverhalten](docs/MCP.md#vs-code--copilot-über-die-erweiterung-einrichten).
+und eine eventuell geöffnete Serverdatei zuerst speichern. Details zum [Konfigurationsverhalten](docs/MCP.md#vs-code--copilot-über-die-erweiterung-einrichten).
 
 ### Schritt für Schritt durch „MCP: Add Server“
 
@@ -76,7 +79,7 @@ zuerst speichern. Details zum [Konfigurationsverhalten](docs/MCP.md#vs-code--cop
    und mit **Enter** bestätigen:
 
    ```text
-   /usr/bin/node /home/finn/CodeProjekte/zotero-latex-assistant/dist/mcp/server.cjs
+   /usr/bin/node /absoluter/pfad/mcp-latest.cjs
    ```
 
 4. Wenn VS Code nach dem Servernamen bzw. der Server-ID fragt,
@@ -110,7 +113,7 @@ im Schreibprojekt ersetzen:
     "zotero_latex_assistant": {
       "type": "stdio",
       "command": "/usr/bin/node",
-      "args": ["/home/finn/CodeProjekte/zotero-latex-assistant/dist/mcp/server.cjs"]
+      "args": ["/absoluter/pfad/mcp-latest.cjs"]
     }
   }
 }
@@ -128,12 +131,14 @@ unterstützt. Bei vorhandenen Dateien andere Servereinträge erhalten.
 
 Codex hat eigene MCP-Einstellungen. Unsere installierte Zotero-Erweiterung bietet
 **Zotero: Set up Codex MCP connection** in der Befehlspalette und im Zahnradmenü
-der Zotero-Seitenleiste. Nach dem Aufruf **die gewünschte `.cjs`-Serverdatei selbst
-auswählen**. Es wird kein Pfad vorbelegt oder aus der Erweiterungsinstallation
-automatisch übernommen. Danach richtet der Befehl die Verbindung für den
-ausgewählten Projektordner ein. Bei Abbruch bleibt die Konfiguration unverändert.
-Dasselbe gilt für **Set up Claude MCP connection**, **Set up Cursor MCP connection**
-und **Set up VS Code / Copilot MCP connection**.
+der Zotero-Seitenleiste. Der Befehl legt den mitgelieferten Server automatisch
+unter `.zotero/mcp/server.cjs` ab und schreibt die Verbindung in die projektbezogene
+`.codex/config.toml`. Dasselbe Ablageverhalten gilt für **Set up Claude MCP connection**,
+**Set up Cursor MCP connection** und **Set up VS Code / Copilot MCP connection**.
+Für Claude wird `.mcp.json`, für Cursor `.cursor/mcp.json` und für Copilot
+`.vscode/mcp.json` verwendet. Alle vier Konfigurationen erhalten den absoluten
+Projektpfad als `--project`-Argument. Bei einem Konflikt mit einer fremden
+Serverkonfiguration werden weder diese noch die Projektkopie überschrieben.
 
 Für die manuelle, projektübergreifende Einrichtung folgenden Abschnitt in
 `/home/finn/.codex/config.toml` ergänzen bzw. einen gleichnamigen Abschnitt aktualisieren:
@@ -141,7 +146,7 @@ Für die manuelle, projektübergreifende Einrichtung folgenden Abschnitt in
 ```toml
 [mcp_servers.zotero_latex_assistant]
 command = "/usr/bin/node"
-args = ["/home/finn/CodeProjekte/zotero-latex-assistant/dist/mcp/server.cjs"]
+args = ["/absoluter/pfad/mcp-latest.cjs"]
 startup_timeout_sec = 20
 tool_timeout_sec = 120
 ```
@@ -153,23 +158,22 @@ Die Copilot-Konfiguration allein richtet Codex nicht ein.
 
 ## Cursor
 
-### Über die Zotero-Erweiterung (ab Version 0.5.0)
+### Über die Zotero-Erweiterung
 
 1. Das Schreibprojekt in Cursor öffnen und die Zotero-Erweiterung installieren.
 2. **Strg+Umschalt+P → Zotero: Set up Cursor MCP connection** aufrufen.
    Alternativ im Zahnradmenü der Zotero-Seitenleiste auswählen.
-3. Im Dateidialog **die gewünschte `.cjs`-Serverdatei ausdrücklich selbst auswählen**.
-   Du kannst etwa die oben genannte `dist/mcp/server.cjs` oder eine eigene Kopie
-   verwenden. Ein automatischer Pfad zur gebündelten Datei wird nicht eingetragen.
-4. Die Erweiterung prüft die Datei, schreibt `.cursor/mcp.json` **in diesem Projekt**
+3. Die Erweiterung kopiert den mitgelieferten Server automatisch nach
+   `.zotero/mcp/server.cjs` in diesem Projekt.
+4. Sie schreibt `.cursor/mcp.json` **in diesem Projekt**
    und öffnet die fertige Konfiguration. Andere Server bleiben erhalten.
 5. Den Server in Cursors MCP-Einstellungen aktivieren bzw. neu starten und im
    lokalen Agent-Chat die Verbindung wie unten beschrieben testen.
 
-Die Verbindung enthält den ausgewählten Serverpfad und den absoluten Pfad des
-gewählten Schreibprojekts. Keine globale Cursor-Konfiguration wird verändert.
-Bei Abbruch der Dateiauswahl wird nichts eingetragen. Eine bereits geöffnete,
-ungespeicherte MCP-Konfiguration zuerst speichern.
+Die Verbindung enthält den absoluten Pfad der Projektkopie des Servers und den
+absoluten Pfad des gewählten Schreibprojekts. Keine globale Cursor-Konfiguration
+wird verändert. Ungespeicherte Änderungen an MCP-Konfiguration oder Serverdatei
+zuerst speichern. Nach Erweiterungsupdates erneut einrichten und den MCP neu starten.
 
 ### Manuelle Einrichtung ohne Erweiterungsbefehl
 
@@ -185,7 +189,7 @@ Für ein einzelnes Projekt: `.cursor/mcp.json` innerhalb des Projekts.
     "zotero_latex_assistant": {
       "type": "stdio",
       "command": "/usr/bin/node",
-      "args": ["/home/finn/CodeProjekte/zotero-latex-assistant/dist/mcp/server.cjs"]
+      "args": ["/absoluter/pfad/mcp-latest.cjs"]
     }
   }
 }
@@ -219,18 +223,22 @@ Für die Literaturdatei:
 
 > Verwende den geöffneten Schreibprojektordner, prüfe seine Zotero-Konfiguration und ergänze diese Quellen in der vorhandenen .bib. Verwende den nativen Zotero-Export, falls Better BibTeX fehlt.
 
-Die Beispiele starten den MCP ohne feste Projektbindung. Die KI kann den
+Die manuellen Beispiele starten den MCP ohne feste Projektbindung. Die Einrichtung
+über die Erweiterung bindet ihn dagegen mit `--project` an das gewählte Projekt. Die KI kann den
 Schreibprojektordner bei Projektwerkzeugen als `projectPath` mitgeben. Alternativ
 `"--project"` und den **absoluten vorhandenen Schreibprojektpfad** als weitere
 Argumente ergänzen. Der Serverpfad ist unabhängig vom Schreibprojektordner.
 
 ## Wenn es nicht klappt
 
-- **Datei nicht gefunden:** den vollständigen Serverpfad oben prüfen.
+- **Datei nicht gefunden:** bei Einrichtung über die Erweiterung den passenden
+  **Set up … MCP connection**-Befehl erneut ausführen. Bei manueller Einrichtung
+  den vollständigen Serverpfad prüfen.
 - **Kein MCP-Befehl:** eine aktuelle VS-Code-Version und einen aktiven KI-Chat
   verwenden; bei Codex dessen eigene MCP-Einstellungen öffnen.
 - **Zotero nicht erreichbar:** Zotero starten und die lokale Kommunikation erlauben.
-- **Neue Werkzeuge fehlen:** MCP neu starten; in VS Code gegebenenfalls
+- **Neue Werkzeuge fehlen:** nach einem Erweiterungsupdate erneut einrichten und
+  den MCP neu starten; in VS Code gegebenenfalls
   **MCP: Reset Cached Tools** verwenden.
 - **Im Terminal erscheint nichts:** der stdio-Server wartet auf die KI-Anwendung;
   die Verbindung im KI-Chat testen.

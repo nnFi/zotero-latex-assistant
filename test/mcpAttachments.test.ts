@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import { CONFIG_FILE, newProjectConfig, readProjectText, saveProjectConfig } from "../src/config/project";
 import { ZoteroProjectService } from "../src/zotero/projectService";
-import { readLocalPdf } from "../src/zotero/attachmentFiles";
+import { readLocalAttachmentFile } from "../src/zotero/attachmentFiles";
 
 const library = { type: "user" as const, id: 0 };
 const headers = { "Zotero-API-Version": "3", "Zotero-Server-ID": "db-A" };
@@ -46,7 +46,7 @@ async function fixture(t: { after(fn: () => Promise<void>): void }) {
 
 test("attachment list supports multiple PDFs without opening any file or requesting write permission", async (t) => {
   const f = await fixture(t);
-  const result = await f.service.attachments(library, "ITEM2345") as { attachments: { key: string; kind: string }[] };
+  const result = await f.service.attachments(library, "ITEM2345");
   assert.deepEqual(result.attachments.map((value) => value.key), ["PDF12345", "PDF23456"]);
   assert(result.attachments.every((value) => value.kind === "pdf"));
   assert(!f.calls.some((value) => value.includes("/file/")));
@@ -57,10 +57,12 @@ test("attachment list supports multiple PDFs without opening any file or request
 test("PDF handoff returns canonical path and hash, and optionally the unchanged original binary", async (t) => {
   const f = await fixture(t);
   const file = await f.service.attachment(library, "ITEM2345", "PDF12345");
+  assert(file.mimeType === "application/pdf");
   assert.equal(file.localPath, f.pdfPath); assert.equal(file.fileUri, pathToFileURL(f.pdfPath).href);
   assert.equal(file.sha256, createHash("sha256").update(f.bytes).digest("hex"));
   assert.equal(file.sizeBytes, f.bytes.length); assert(!file.pdfBase64);
   const inline = await f.service.attachment(library, "ITEM2345", "PDF12345", true);
+  assert(inline.mimeType === "application/pdf");
   assert.deepEqual(Buffer.from(inline.pdfBase64!, "base64"), f.bytes);
   assert(!Object.hasOwn(inline, "text"));
 });
@@ -102,13 +104,13 @@ test("PDF read fails if project binding changes before the result or the saved Z
 
 test("file validation rejects non-files, nonlocal file hosts and excessive sizes; resolves Zotero-linked PDFs", async (t) => {
   const f = await fixture(t);
-  await assert.rejects(readLocalPdf("file://remote-host/share/paper.pdf"), /Only local/);
-  await assert.rejects(readLocalPdf(pathToFileURL(f.root).href), /regular PDF/);
+  await assert.rejects(readLocalAttachmentFile("file://remote-host/share/paper.pdf", "pdf"), /Only local/);
+  await assert.rejects(readLocalAttachmentFile(pathToFileURL(f.root).href, "pdf"), /regular PDF/);
   const link = path.join(f.root, "linked.pdf"); await symlink(f.pdfPath, link);
-  assert.equal((await readLocalPdf(pathToFileURL(link).href)).localPath, f.pdfPath);
+  assert.equal((await readLocalAttachmentFile(pathToFileURL(link).href, "pdf")).localPath, f.pdfPath);
   const file = await open(f.pdfPath, "w");
   await file.truncate(101 * 1024 * 1024); await file.close();
-  await assert.rejects(readLocalPdf(pathToFileURL(f.pdfPath).href), /100 MiB/);
+  await assert.rejects(readLocalAttachmentFile(pathToFileURL(f.pdfPath).href, "pdf"), /100 MiB/);
 });
 
 test("large locally available PDF handoff works by path but does not embed more than 5 MiB", async (t) => {

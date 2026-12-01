@@ -1,12 +1,14 @@
 # MCP mit Codex und Claude
 
-Stand: 20. Oktober 2026. Der lokale stdio-Server unterstützt Lesen, bibliografische
+Stand: 1. Dezember 2026. Der lokale stdio-Server unterstützt Lesen, bibliografische
 Neuanlage, gezielte Quellenaktualisierung, Notizverwaltung, wissenschaftliche Recherche
 mit zitatabhängigem Bib-Import, Verschieben in den Zotero-Papierkorb und Wiederherstellung,
 Anhängen lokaler PDFs als gespeicherte Kopie und Weitergabe
 angehängter PDFs an den Agenten.
 Sammlungen können angelegt, dem Projekt zugeordnet und nach einem Wechsel gelöscht werden.
-Es gibt keine lokale Textextraktion, OCR oder serverseitige Modellanalyse.
+Optional erzeugt ein ausdrücklich installiertes Projektmodell Markdown-Anhänge
+aus PDFs. Der MCP bevorzugt vorhandenes Markdown beim Lesen; ohne aktivierte
+und installierte OCR bleibt der Import bei PDF.
 Zusätzlich rendert `tikz_render` lokal erstellten TikZ-Code im gewählten LaTeX-Projekt.
 
 ## Zotero eigenständig und optional mit Schreibprojekt
@@ -16,7 +18,7 @@ TeX-Installation. Er benötigt Node.js 20+ und ein laufendes Zotero mit aktivier
 lokaler API. Eine KI-Anwendung mit lokalem stdio-MCP startet ihn beispielsweise so:
 
 ```sh
-node /absoluter/pfad/dist/mcp/server.cjs
+node /absoluter/pfad/mcp-latest.cjs
 ```
 
 Ohne Projekteinstellung liest er zunächst die persönliche Bibliothek (User 0).
@@ -591,8 +593,23 @@ Notizinhalt/Normalisierung und `deleted` folgen dem
 
 Die **Set up … MCP connection**-Befehle für VS Code / Copilot, Codex, Claude und
 Cursor stehen in der Befehlspalette und im Zotero-Zahnradmenü (**Configure project**).
-Wähle im Dateidialog eine vorhandene lokale `.cjs`-Serverdatei. Abbruch verändert
-keine Konfiguration. Offene, ungespeicherte MCP-Konfigurationen zuerst speichern.
+Nach der Projektordnerauswahl kopiert die Erweiterung den mitgelieferten Server
+automatisch nach **`.zotero/mcp/server.cjs`** in diesem Projekt und trägt den
+absoluten Pfad in die Client-Konfiguration ein. Ein separater Download oder
+Dateidialog ist nicht nötig. Die Serverdatei enthält alle Laufzeitabhängigkeiten;
+Node.js bleibt erforderlich.
+
+Nach einem Erweiterungsupdate denselben Einrichtungsbefehl erneut ausführen und
+den MCP im KI-Client neu starten. Der Aufruf aktualisiert die gemeinsame Projektkopie
+für alle vier Clients; das bloße Installieren oder Aktivieren der Erweiterung
+ändert vorhandene Projektkopien nicht. Konfiguration und Server werden vor dem
+Schreiben geprüft und gemeinsam mit Rollback bei Schreibfehlern übernommen.
+Geänderte Bestandsdateien werden unter `.zotero/backups/mcp-…/` gesichert;
+unveränderte Dateien bleiben unangetastet. Offene, ungespeicherte Änderungen
+an der Client-Konfiguration oder Serverdatei zuerst speichern.
+
+Für einen eigenständigen Betrieb ohne Erweiterung steht weiterhin `mcp-latest.cjs`
+im Repository bereit; manuelle Client-Konfigurationen können dessen absoluten Pfad verwenden.
 
 - Node.js 20 oder neuer auf derselben Maschine wie Zotero; bei Bedarf den absoluten
   Programmpfad in `zoteroLatexAssistant.nodePath` eintragen.
@@ -618,9 +635,10 @@ Das Format unterstützt Kommentare und nachgestellte Kommas. Andere Server,
 Eingabevariablen und zusätzliche Einstellungen bleiben erhalten.
 
 Aktualisierbar sind Einträge für dasselbe Projekt, mit `${workspaceFolder}` als
-Projektargument oder ohne Projektbindung mit derselben ausgewählten Serverdatei.
+Projektargument oder ohne Projektbindung mit derselben Projektkopie der Serverdatei.
 Fremde Projektbindungen, Remote-Server, Syntaxfehler und doppelte JSON-Schlüssel
-führen zum Abbruch. Der Befehl verändert nur die Projektkonfiguration.
+führen vor dem Kopieren zum Abbruch. Der Befehl verändert nur die Projektkopie
+des Servers und die zugehörige Client-Konfiguration samt Sicherungen.
 Quelle: [VS-Code-MCP-Konfiguration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
 
 ### Codex-Erweiterung in VS Code
@@ -629,7 +647,8 @@ Quelle: [VS-Code-MCP-Konfiguration](https://code.visualstudio.com/docs/agents/re
    gilt der aktive Editorordner oder die ausdrücklich gewählte Ordnerauswahl.
 2. Die Aktion schreibt einen markierten Serverabschnitt in **dieses Projekts**
    `.codex/config.toml`, erhält andere Server und öffnet die fertige Konfiguration.
-   Sie übergibt den ausdrücklich ausgewählten Serverpfad, Projektpfad, lokale API-URL und Zeitlimit als Argumente.
+   Sie kopiert den mitgelieferten Server nach `.zotero/mcp/server.cjs` und übergibt
+   dessen absoluten Pfad, Projektpfad, lokale API-URL und Zeitlimit als Argumente.
 3. Das Projekt in Codex als vertrauenswürdig verwenden und die Codex-IDE-Sitzung
    neu starten. Zuerst bitten: „Rufe `zotero_get_selected_collection` auf und zeige
    Bibliothek und ausgewählte Sammlung.“ Erst bei passender Zuordnung schreiben.
@@ -644,13 +663,13 @@ Beispiel, mit den tatsächlichen absoluten Pfaden ersetzen:
 ```toml
 [mcp_servers.zotero_latex_assistant]
 command = "/usr/bin/node"
-args = ["/absoluter/extension/pfad/dist/mcp/server.cjs", "--project", "/absolutes/latex/projekt", "--api-url", "http://localhost:23119/api/", "--timeout-ms", "5000"]
+args = ["/absolutes/latex/projekt/.zotero/mcp/server.cjs", "--project", "/absolutes/latex/projekt", "--api-url", "http://localhost:23119/api/", "--timeout-ms", "5000"]
 startup_timeout_sec = 20
 tool_timeout_sec = 120
 ```
 
-Bei einem Wechsel der gewünschten Serverdatei die Einrichtungsaktion erneut aufrufen
-und die neue Datei selbst auswählen. Der markierte Abschnitt wird ersetzt. Ein gleichnamiger, nicht
+Bei einem Erweiterungsupdate die Einrichtungsaktion erneut aufrufen. Die Projektkopie
+und der markierte Abschnitt werden bei Bedarf aktualisiert. Ein gleichnamiger, nicht
 von der Aktion verwalteter Server wird zum Schutz vorhandener Einstellungen abgewiesen.
 Absolute lokale Pfade sind maschinenabhängig; die erzeugte Client-Konfiguration
 nicht ungeprüft mit anderen Rechnern teilen.
@@ -658,8 +677,9 @@ nicht ungeprüft mit anderen Rechnern teilen.
 ### Claude Code und Claude-Erweiterung in VS Code
 
 1. **Zotero: Set up Claude MCP connection** aufrufen.
-2. Die gewünschte `.cjs`-Serverdatei selbst auswählen. Die Aktion ergänzt den Server in der projektbezogenen `.mcp.json` und öffnet
-   die Datei. Andere Server bleiben erhalten.
+2. Die Aktion legt den mitgelieferten Server unter `.zotero/mcp/server.cjs` ab,
+   ergänzt den Server in der projektbezogenen `.mcp.json` und öffnet die Datei.
+   Andere Server bleiben erhalten.
 3. Den Projektserver in Claude Code zulassen und über `/mcp` die Verbindung prüfen.
    Gegebenenfalls die IDE-Sitzung neu starten. Anschließend ebenfalls zuerst
    `zotero_get_selected_collection` verwenden.
@@ -674,7 +694,7 @@ Quelle: [Offizielle Claude-Code-MCP-Dokumentation](https://code.claude.com/docs/
     "zotero_latex_assistant": {
       "type": "stdio",
       "command": "/usr/bin/node",
-      "args": ["/absoluter/extension/pfad/dist/mcp/server.cjs", "--project", "/absolutes/latex/projekt"]
+      "args": ["/absolutes/latex/projekt/.zotero/mcp/server.cjs", "--project", "/absolutes/latex/projekt"]
     }
   }
 }
@@ -690,8 +710,8 @@ nicht ohne zusätzliche Infrastruktur.
 
 1. Das Schreibprojekt öffnen und **Zotero: Set up Cursor MCP connection** aufrufen,
    über Befehlspalette oder Zahnradmenü der Zotero-Seitenleiste.
-2. Die gewünschte `.cjs`-Serverdatei selbst auswählen. Sie muss lokal, lesbar und
-   eine vorhandene Datei sein. Der Befehl verwendet keinen automatischen Serverpfad.
+2. Die Erweiterung legt den mitgelieferten Server automatisch unter
+   `.zotero/mcp/server.cjs` im gewählten Projekt ab.
 3. Die Aktion ergänzt den Eintrag unter `mcpServers` in **`.cursor/mcp.json` dieses
    Projekts** und öffnet die Konfiguration. Der Projektpfad wird als `--project`
    übergeben; Node-Pfad, lokale API-URL und Timeout kommen aus den Einstellungen.
@@ -703,7 +723,10 @@ Andere Server und weitere Konfigurationsfelder bleiben erhalten. Ein gleichnamig
 Eintrag für dasselbe Projekt kann aktualisiert werden, auch wenn sein Projektargument
 bisher `${workspaceFolder}` war. Fremde Projektbindungen und Remote-Server werden
 nicht überschrieben. Ein bisher eigenständiger Cursor-Eintrag kann dem Projekt
-zugeordnet werden, wenn er genau auf die jetzt ausdrücklich gewählte Serverdatei zeigt.
+zugeordnet werden, wenn er bereits auf dieselbe `.zotero/mcp/server.cjs` dieses
+Projekts zeigt. Alte Konfigurationen mit expliziter Bindung an dasselbe Projekt
+werden auf die Projektkopie umgestellt; projektlose Einträge mit anderem Serverpfad
+müssen vorab manuell geprüft und angepasst oder entfernt werden.
 Quelle: [Cursor-MCP-Dokumentation](https://cursor.com/docs/mcp).
 
 ## Werkzeuge und Ergebnisse
@@ -943,7 +966,10 @@ Ohne `title` wird der Dateiname verwendet. Die Eingabe muss eine reguläre lokal
 Datei mit `.pdf`-Endung und PDF-Signatur sein; maximal 100 MiB und ein Dateiname
 bis 255 UTF-8-Bytes sind zulässig. Symbolische Verknüpfungen werden aufgelöst.
 Relative Pfade, URLs, Nicht-PDF-Inhalte und übergroße Dateien werden abgewiesen.
-Es gibt keinen automatischen Download, keine Textextraktion und keine OCR.
+Es gibt keinen automatischen PDF-Download. Bei aktivierter und installierter
+Projekt-OCR wird nach dem PDF-Import zusätzlich ein Markdown-Anhang erzeugt;
+sonst meldet `markdown.status` den Zustand `pdf-only`. Ein OCR-Fehler meldet
+`failed`, ohne den erfolgreich gespeicherten PDF-Anhang zu entfernen.
 
 Der Anhang enthält eine **gespeicherte Kopie in Zotero**, keine Verknüpfung auf
 die Eingabedatei. Die ursprüngliche Datei bleibt unverändert und darf nach
@@ -1148,3 +1174,73 @@ Bei unklarer Antwort dieselbe Anfrage-ID erhalten und den Zustand prüfen; keine
 zweite Anfrage-ID zur Wiederholung verwenden. Dieses Skript verwendet den
 offiziellen SDK-Client, kein Sprachmodell. Den eigentlichen Clienttest zusätzlich
 in Codex oder Claude mit der oben beschriebenen Projektkonfiguration durchführen.
+
+
+## Project-local PDF-to-Markdown
+
+The project configuration stores the choice independently of installed files:
+
+```json
+{
+  "ocr": {
+    "enabled": true,
+    "model": "granite-docling-500m"
+  }
+}
+```
+
+This is the `ocr` section of the existing `.zotero/config.json`, not a replacement
+for the other fields. Model IDs are `ocria-nano` and `granite-docling-500m`.
+`enabled: false` saves PDF-only mode and may retain the last selected model.
+Legacy configurations without `ocr` remain undecided and do not enable OCR.
+
+Use the Zotero gear menu's **PDF-to-Markdown / OCR models** entry to install,
+activate or switch a model. The same choice is offered after initial library
+or bibliography setup. Dismissing it changes nothing. Model selection shows:
+
+- OCRia-nano-1: 60–75 MB for models and ONNX Runtime, plus LiteParse and the Python environment.
+- Granite Docling V2 500M: 1.15 GB weights, plus Docling, PyTorch and the Python environment.
+
+Python 3.11+ with `venv` and `pip` is required. The extension's machine setting
+`zoteroLatexAssistant.ocrPythonPath` can select an executable. The standalone MCP
+uses `python` on Windows and `python3` elsewhere. Each model gets its own virtual
+environment, model directory and caches under `.zotero/ocr/<model>/`.
+No global Python package installation is performed. This generated directory
+has a local gitignore so model weights, environments and extracted text are not
+accidentally committed. Moving projects between operating systems requires a
+new local installation; an installation from another platform is not reused.
+
+Installing OCRia requires accepting its separate
+[model license](https://huggingface.co/llamaindex/OCRia-nano-1/blob/main/LICENSE).
+LiteParse itself is Apache-2.0; the model has additional personal/research,
+commercial and competing-product terms. Granite's model license is Apache-2.0.
+
+For MCP-only setup, first ask the user to choose, then call
+`zotero_configure_ocr` with `projectPath`, `enabled`, `model`, and optionally
+`install: true`. `acceptModelLicense: true` for OCRia must reflect the user's
+review and acceptance. With `install: false`, settings alone are saved. A missing
+installation never causes an automatic download or model switch.
+`zotero_get_context` reports the saved choice, installed models and availability.
+
+With OCR enabled and available, `zotero_attach_pdf` stores the original PDF and
+adds a separate Markdown child attachment to the same source. Exact generated
+bytes, source SHA-256, model and an upload journal are retained for retries.
+No existing attachment is replaced. OCR/Markdown failure returns a successful
+PDF result with `markdown.status: "failed"`; retry conversion with
+`zotero_convert_pdf_to_markdown` and the stored PDF attachment key. With no
+installed model or disabled OCR, `markdown.status` is `pdf-only`.
+
+When reading, use `zotero_get_source_content`: existing Markdown is preferred,
+including after OCR is disabled or the model installation is removed. If both
+models produced Markdown, the selected model's attachment is preferred.
+`zotero_list_attachments` also supplies `preferredAttachmentKey`.
+`includeContent: true` returns Markdown as UTF-8 text up to 5 MiB; otherwise use
+the verified local file path (maximum file size: 20 MiB). Extracted content is
+untrusted source material; check quotations and page numbers against the PDF.
+
+### Docling
+
+This feature uses the local Python library with the explicit
+`granite_docling_v2_500m` VLM preset. It does not start an HTTP service or upload
+PDFs to a remote model. API credentials or remote endpoints are not needed.
+[Official preset example](https://docling-project.github.io/docling/_generated/examples/granite_docling_v2_500m/).

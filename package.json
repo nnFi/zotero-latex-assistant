@@ -3,7 +3,7 @@
   "displayName": "Zotero LaTeX Assistant",
   "description": "Local Zotero integration for academic writing with LaTeX in VS Code.",
   "icon": "media/icon.png",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "finn-plassmeier",
   "author": "Finn Plaßmeier",
   "license": "MIT",
@@ -177,6 +177,12 @@
         "command": "zoteroLatexAssistant.setupVSCode",
         "title": "Set up VS Code / Copilot MCP connection",
         "category": "Zotero"
+      },
+      {
+        "command": "zoteroLatexAssistant.configureOcr",
+        "title": "Configure PDF-to-Markdown / OCR models",
+        "category": "Zotero",
+        "icon": "$(file-text)"
       }
     ],
     "menus": {
@@ -329,7 +335,13 @@
           "type": "string",
           "default": "node",
           "scope": "machine",
-          "description": "Node.js 20+ executable used by VS Code / Copilot, Codex, Claude and Cursor to start the selected Zotero MCP server."
+          "description": "Node.js 20+ executable used by VS Code / Copilot, Codex, Claude and Cursor to start the project's Zotero MCP server in .zotero/mcp/server.cjs."
+        },
+        "zoteroLatexAssistant.ocrPythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Python 3.11+ executable for optional project-local OCR installations. Empty uses python on Windows or python3 on macOS/Linux. Models and isolated runtime environments are installed under the project's .zotero/ocr/ folder."
         }
       }
     },

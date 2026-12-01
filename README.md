@@ -5,7 +5,7 @@ Quellen in VS Code auswählen, in die Projektbibliografie übernehmen und beim
 Schreiben zitieren. Zotero läuft dafür auf deinem Rechner.
 
 **MCP einrichten:** [Kurzanleitung für VS Code und Cursor](MCP-README.md) –
-Serverdatei finden, Startangaben und Konfiguration zum Kopieren.
+Automatische Ablage der Serverdatei im Projekt und Verbindung zum KI-Client.
 
 ## Funktionen
 
@@ -172,6 +172,7 @@ Lesezugriffe brauchst du keinen API-Schlüssel.
    aktuelle installierbare Version im Repository.
    Der aktuelle eigenständig ausführbare MCP-Server liegt zusätzlich als
    `mcp-latest.cjs` im Repository und wird mit `npm run package` aktualisiert.
+   Für die Einrichtung über die Erweiterung genügt die VSIX: Sie bringt den Server mit.
 2. In der Erweiterungsansicht **LaTeX Workshop** von **James Yu** installieren,
    wenn du LaTeX-Dateien in VS Code bauen und PDFs ansehen möchtest.
 3. Deinen LaTeX-Projektordner in VS Code öffnen und links auf das
@@ -187,12 +188,18 @@ Lesezugriffe brauchst du keinen API-Schlüssel.
 2. Deinen gewünschten MCP-fähigen KI-Client installieren bzw. dessen Erweiterung
    und Zugang einrichten. **Ein Client genügt**; du brauchst nicht Codex, Claude
    und Cursor gemeinsam.
-3. Im Zotero-Zahnradmenü den passenden **Set up … MCP connection**-Befehl wählen
-   und die gewünschte `.cjs`-Serverdatei selbst auswählen.
+3. Im Zotero-Zahnradmenü den passenden **Set up … MCP connection**-Befehl wählen.
+   Die Erweiterung legt den mitgelieferten Server automatisch unter
+   `.zotero/mcp/server.cjs` im gewählten Projekt ab und konfiguriert den Client.
    [Vollständige MCP-Einrichtung](MCP-README.md).
 
 Für die Nutzung der fertigen VSIX musst du weder `npm install` ausführen noch
-Python, OCR-Software oder einen separaten PDF-Extraktor installieren.
+Python, OCR-Software oder einen separaten PDF-Extraktor installieren. Nur die
+optionale PDF-zu-Markdown-Funktion benötigt Python 3.11+; im Zotero-Zahnrad
+unter **PDF-to-Markdown / OCR models** lassen sich Modellwahl und Downloadgröße
+prüfen und ein Modell projektlokal unter `.zotero/ocr/` installieren. Die
+Aktivierung und Modellwahl stehen in `.zotero/config.json`.
+[Einrichtung und MCP-Verhalten](docs/MCP.md#project-local-pdf-to-markdown).
 
 ### Projekt in drei Schritten einrichten
 
@@ -210,8 +217,8 @@ LaTeX-Hauptdokumenten fehlende BibLaTeX-Einbindungen und die Literaturausgabe.
 Speichere offene Dateiänderungen vor der Einrichtung.
 
 Lokale Dateipfade werden unter Windows, macOS und Linux verarbeitet: Die
-`.bib` wählst du innerhalb deines Projekts aus, die MCP-Serverdatei über den
-Dateidialog. Bei PDF-Anhängen verwendet der MCP den von Zotero gemeldeten
+`.bib` wählst du innerhalb deines Projekts aus. Die MCP-Einrichtung kopiert
+den mitgelieferten Server automatisch nach `.zotero/mcp/server.cjs`. Bei PDF-Anhängen verwendet der MCP den von Zotero gemeldeten
 lokalen Speicherort. Die PDF muss auf diesem Rechner verfügbar und lesbar sein;
 es wird nicht die ganze Festplatte nach Dateien durchsucht.
 
@@ -254,9 +261,15 @@ Fehlt die Quelle in deiner `.bib`, wird sie beim Zitieren übernommen.
 ### KI-Unterstützung einrichten · optional
 
 Im Zahnradmenü den passenden **Set up … MCP connection**-Befehl für
-VS Code / Copilot, Codex, Claude oder Cursor wählen. Im Dateidialog die lokale
-`.cjs`-Serverdatei auswählen, etwa `mcp-latest.cjs` aus diesem Repository.
-Voraussetzung ist **Node.js ab Version 20**.
+VS Code / Copilot, Codex, Claude oder Cursor wählen. Die Erweiterung kopiert den
+Server aus der installierten VSIX nach `.zotero/mcp/server.cjs` im gewählten Projekt
+und trägt dessen Pfad in die passende Client-Konfiguration ein. Ein separater
+Download oder Dateidialog entfällt. Voraussetzung ist **Node.js ab Version 20**.
+
+Nach einem Update der Erweiterung denselben Einrichtungsbefehl erneut ausführen
+und den MCP im Client neu starten. Dabei wird die Projektkopie aktualisiert.
+Bestehende geänderte Dateien werden unter `.zotero/backups/mcp-…/` gesichert;
+ungespeicherte Änderungen an Serverdatei oder Client-Konfiguration zuerst speichern.
 
 Für Copilot: Über **MCP: List Servers** den Server `zotero_latex_assistant` starten,
 im Chat den **Agent-Modus** wählen und die Zotero-Werkzeuge aktivieren.

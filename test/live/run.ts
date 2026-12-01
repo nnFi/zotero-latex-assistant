@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { ZoteroClient } from "../../src/zotero/client";
@@ -9,7 +9,6 @@ import { bibliographyRecords } from "../../src/biblatex/fields";
 import { newProjectConfig, readProjectConfig, saveProjectConfig } from "../../src/config/project";
 import { insertPreparedCitation } from "../../src/biblatex/citations";
 import { ZoteroError } from "../../src/shared/errors";
-import { configureMcp, mcpLaunch } from "../../src/config/mcp";
 
 /** Opt-in test in a real extension host. Only generated workspace files are written. */
 export async function run(): Promise<void> {
@@ -21,7 +20,7 @@ export async function run(): Promise<void> {
   const report: { success: boolean; vscodeVersion: string; checks: string[]; error?: string; limitations: string[] } = {
     success: false, vscodeVersion: vscode.version, checks,
     limitations: ["Native exporter only; no Zotero writes or authorization prompts", "No manual dialog/button or Better BibTeX integration test",
-      "MCP config generation uses an explicitly supplied test file; required file-picker behavior is covered by the extension bundle test"],
+      "MCP client startup and trust prompts are not automated"],
   };
   try {
     assert.equal(vscode.workspace.isTrusted, true, "The generated live-test workspace must be trusted in VS Code.");
@@ -32,15 +31,15 @@ export async function run(): Promise<void> {
     assert.equal(extension.isActive, true);
     checks.push("Extension activates in the installed VS Code host");
     const commands = await vscode.commands.getCommands(true);
-    for (const command of ["openSourceList", "updateBib", "insertCitation", "selectBibFile", "deleteAllCitations", "setupCodex", "setupClaude", "setupCursor"]) {
+    for (const command of ["openSourceList", "updateBib", "insertCitation", "selectBibFile", "deleteAllCitations", "setupCodex", "setupClaude", "setupCursor", "setupVSCode"]) {
       assert.ok(commands.includes(`zoteroLatexAssistant.${command}`));
     }
     checks.push("Expected extension commands are registered");
-    // Required native file selection cannot be bypassed in an unattended live host.
-    const selectedServer = path.join(root, "explicitly-selected-server.cjs");
-    await copyFile(path.resolve(__dirname, "../../mcp/server.cjs"), selectedServer);
-    const launch = mcpLaunch(folder!.uri.fsPath, selectedServer, "node", "http://localhost:23119/api/", 5000);
-    for (const client of ["codex", "claude", "cursor"] as const) await configureMcp(folder!.uri.fsPath, client, launch);
+    for (const client of ["Codex", "Claude", "Cursor", "VSCode"]) {
+      await vscode.commands.executeCommand(`zoteroLatexAssistant.setup${client}`);
+    }
+    const projectServer = path.join(folder!.uri.fsPath, ".zotero", "mcp", "server.cjs");
+    assert.deepEqual(await readFile(projectServer), await readFile(path.join(extension.extensionPath, "dist", "mcp", "server.cjs")));
     const codexText = await readFile(path.join(folder!.uri.fsPath, ".codex", "config.toml"), "utf8");
     assert.ok(codexText.includes("[mcp_servers.zotero_latex_assistant]"));
     assert.ok(codexText.includes(folder!.uri.fsPath));
@@ -48,9 +47,11 @@ export async function run(): Promise<void> {
     const claudeConfig = JSON.parse(await readFile(path.join(folder!.uri.fsPath, ".mcp.json"), "utf8"));
     assert.equal(claudeConfig.mcpServers.zotero_latex_assistant.args[2], folder!.uri.fsPath);
     const cursorConfig = JSON.parse(await readFile(path.join(folder!.uri.fsPath, ".cursor/mcp.json"), "utf8"));
-    assert.equal(cursorConfig.mcpServers.zotero_latex_assistant.args[0], selectedServer);
+    assert.equal(cursorConfig.mcpServers.zotero_latex_assistant.args[0], projectServer);
     assert.equal(cursorConfig.mcpServers.zotero_latex_assistant.args[2], folder!.uri.fsPath);
-    checks.push("Project-scoped Codex, Claude and Cursor config generation uses an explicitly supplied server path");
+    const vscodeConfig = JSON.parse(await readFile(path.join(folder!.uri.fsPath, ".vscode/mcp.json"), "utf8"));
+    assert.equal(vscodeConfig.servers.zotero_latex_assistant.args[0], projectServer);
+    checks.push("All four MCP setup commands deploy the bundled server and configure the project without a file picker");
     const connection = await new ZoteroClient().checkConnection();
     const client = new ZoteroClient({ ...(connection.serverId ? { serverId: connection.serverId } : {}) });
     const library = { type: "user" as const, id: 0 };

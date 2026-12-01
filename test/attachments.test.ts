@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ZoteroClient } from "../src/zotero/client";
-import { attachmentKind, attachmentsByItem, parseAttachment } from "../src/zotero/attachments";
+import { attachmentKind, attachmentsByItem, parseAttachment, preferredAttachment } from "../src/zotero/attachments";
 import { attachmentBadges } from "../src/views/attachmentBadges";
 import { sourceListHtml } from "../src/views/sourceListHtml";
 import type { ZoteroItem } from "../src/shared/types";
 
 const pdf = { key: "ATTACH01", data: { itemType: "attachment", parentItem: "ITEM0001", title: "Volltext", filename: "Artikel.pdf", contentType: "application/pdf", linkMode: "imported_file" } };
+
+test("source reading prefers Markdown and follows a saved model selection when both extractions exist", () => {
+  const original = parseAttachment(pdf);
+  const nano = parseAttachment({ key: "MARK0001", data: { ...pdf.data, filename: "nano.md", contentType: "text/markdown", title: "Full text (Markdown · OCRia-nano-1)" } });
+  const granite = parseAttachment({ key: "MARK0002", data: { ...pdf.data, filename: "granite.md", contentType: "text/markdown", title: "Full text (Markdown · Granite Docling V2 500M)" } });
+  assert.equal(preferredAttachment([original, nano, granite])?.key, nano.key);
+  assert.equal(preferredAttachment([original, nano, granite], "granite-docling-500m")?.key, granite.key);
+  assert.equal(preferredAttachment([original], "ocria-nano")?.key, original.key);
+  assert.equal(preferredAttachment([]), undefined);
+  assert.equal(attachmentKind("application/octet-stream", "article.md", "imported_file"), "document");
+});
 
 test("Anhangsmetadaten kommen gesammelt aus dem gefilterten Sammlungspfad; kein Abruf je Quelle oder Datei", async () => {
   const calls: string[] = [];

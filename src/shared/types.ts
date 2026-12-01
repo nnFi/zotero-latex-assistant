@@ -1,3 +1,5 @@
+import type { OcrSettings } from "../ocr/models";
+
 /** Transportneutral: keine Abhängigkeit von der VS-Code-API. */
 export interface LibraryRef {
   readonly type: "user" | "group";
@@ -81,7 +83,10 @@ export interface ProjectConfig extends Omit<ProjectSettings, "library"> {
   readonly importedItemKeys: readonly string[];
   readonly citationKeys?: Readonly<Record<string, string>>;
   readonly serverId?: string;
+  readonly ocr?: OcrSettings;
 }
+
+export type { OcrModelId, OcrSettings } from "../ocr/models";
 
 export interface ZoteroItemDetail {
   readonly item: ZoteroItem;

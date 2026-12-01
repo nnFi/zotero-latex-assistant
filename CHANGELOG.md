@@ -1,69 +1,89 @@
 # Changelog
 
-## 1.1.0 — 11. November 2026
+## 1.2.0 — 1 December 2026
 
-- **MCP-Recherche:** OpenAlex mit Crossref-Fallback. Neue Aufrufe prüfen
-  Einzelreferenzen und Literaturverzeichnisse, liefern Zitationsdaten und
-  rufen frei zugängliche Volltexte über OpenAlex, Publikationsseiten und Archive ab.
-- **Quellenprüfung:** Bei PubCheck-Ausfällen oder Fehltreffern vergleichen Crossref
-  und OpenAlex Titel, Autoren und Jahr. Die Rückzugsprüfung bleibt bei Ausfall offen.
-- **DOI-Auflösung:** Bei einem Fehltreffer oder Ausfall von Crossref folgen
-  DataCite und bei Bedarf OpenAlex. Die Vorschau nennt die Herkunft der Metadaten.
+- **Automatic MCP setup:** All four client setup commands copy the bundled server
+  to `.zotero/mcp/server.cjs` and configure its project path without a file picker.
+  Run setup again after extension updates to refresh the copy, then restart the
+  client server. Changed files are backed up; unsaved editor changes block setup.
+- **Optional PDF-to-Markdown:** Save PDF-only mode or the selected OCRia-nano-1
+  / Granite Docling V2 500M model per project. The Zotero gear menu shows download
+  sizes and installs runtimes, weights and caches under `.zotero/ocr/`.
+- **Markdown in Zotero:** Enabled, installed OCR adds an independent Markdown
+  attachment after PDF imports. Existing PDFs stay intact; interrupted Markdown
+  uploads resume without creating duplicate attachments.
+- **Markdown-first MCP reading:** Source content prefers existing Markdown;
+  project context reports the saved preference and actual local availability.
 
-## 1.0.0 — 4. November 2026
+## 1.1.1 — 1 December 2026
 
-- **Erweiterungsseite:** Eigener Changelog-Tab und kompakte Detailseite mit
-  Schnellstart und Lizenz.
-- **Literatur im Projekt:** Bibliotheken und Sammlungen durchsuchen, Quellen
-  auswählen, direkt zitieren und die Projektbibliografie ausdrücklich aktualisieren.
-- **Stabile Zitierschlüssel:** Vorschau, Dublettenprüfung, gesicherte Migration
-  und Sicherungen bei Änderungen an Bibliografie und LaTeX-Dateien.
-- **Optionale KI-Anbindung:** MCP-Einrichtung für VS Code / Copilot, Codex,
-  Claude und Cursor; Recherche, Quellenbearbeitung, Notizen und PDF-Weitergabe.
-- **TikZ im LaTeX-Projekt:** Grafiken lokal rendern, PDF und PNG-Vorschau erhalten
-  und die Schrift aus dem Hauptdokument übernehmen oder ausdrücklich wählen.
-- **Lizenzen ergänzt:** Eigener Code unter MIT; vollständige Fremdlizenztexte
-  und CSL-Herkunftshinweise mit automatischer Prüfung beim Paketbau.
-- **Build-Abhängigkeiten aktualisiert:** Gemeldete Sicherheitslücken im
-  Paketierungswerkzeug und seinen Abhängigkeiten behoben.
+- **English extension page:** Translated the complete details page and changelog
+  into English, including setup instructions, help and release history.
+
+## 1.1.0 — 11 November 2026
+
+- **MCP research:** OpenAlex with a Crossref fallback. New tools check individual
+  references and bibliographies, provide citation data and retrieve freely
+  accessible full text from OpenAlex, publication pages and archives.
+- **Source checks:** When PubCheck is unavailable or finds no match, Crossref and
+  OpenAlex compare titles, authors and publication years. Retraction status
+  remains unresolved if the retraction check is unavailable.
+- **DOI resolution:** If Crossref finds no match or is unavailable, DataCite and,
+  if needed, OpenAlex are tried next. The preview identifies the metadata provider.
+
+## 1.0.0 — 4 November 2026
+
+- **Extension page:** Dedicated changelog tab and compact details page with
+  a quick start guide and license information.
+- **Project references:** Browse libraries and collections, select sources,
+  insert citations and explicitly update the project bibliography.
+- **Stable citation keys:** Preview changes, check for duplicates and migrate
+  keys with backups of affected bibliography and LaTeX files.
+- **Optional AI integration:** MCP setup for VS Code / Copilot, Codex, Claude
+  and Cursor; research, source editing, notes and PDF sharing.
+- **TikZ in LaTeX projects:** Render figures locally, receive PDF and PNG previews
+  and inherit the main document's font or choose one explicitly.
+- **License information:** Project code under MIT; complete third-party license
+  texts and CSL attribution, checked automatically during packaging.
+- **Updated build dependencies:** Fixed reported security vulnerabilities in
+  the packaging tool and its dependencies.
 
 ## 0.7.2
 
-- **VS Code / Copilot:** Projektbezogene MCP-Einrichtung über die Erweiterung.
-- **MCP-Einrichtung vereinheitlicht:** Befehle für VS Code / Copilot, Codex,
-  Claude und Cursor mit selbst gewählter Serverdatei.
+- **VS Code / Copilot:** Project-specific MCP setup through the extension.
+- **Consistent MCP setup:** Commands for VS Code / Copilot, Codex, Claude
+  and Cursor with an explicitly selected server file.
 
 ## 0.7.1
 
-- **Schrifterkennung korrigiert:** Lokale Schriftpakete werden einmal ausgewertet,
-  ihre ursprünglichen Optionen bleiben erhalten. Präambelpfade werden aus dem
-  Projektordner aufgelöst.
-- Hauptdateisuche und Schriftauswertung getrennt, Werkzeugbeschreibung gekürzt.
+- **Fixed font detection:** Local font packages are evaluated once, preserving
+  their original options. Preamble paths are resolved relative to the project folder.
+- Separated main file discovery from font detection and shortened the tool description.
 
 ## 0.7.0
 
-- **Schriften für TikZ:** Optional `font` mitgeben oder die Schrifteinstellung
-  aus der `.tex`-Hauptdatei übernehmen. `texFile` wählt die Hauptdatei ausdrücklich.
-- **LuaLaTeX und XeLaTeX:** Benannte Schriften gelten nur für die Grafik;
-  das Ergebnis nennt den verwendeten Compiler und die Herkunft der Schrifteinstellung.
+- **Fonts for TikZ:** Pass an optional `font` or inherit the font settings from
+  the main `.tex` file. Use `texFile` to select the main file explicitly.
+- **LuaLaTeX and XeLaTeX:** Named fonts apply only to the figure; the result
+  reports the compiler used and the source of the font settings.
 
 ## 0.6.0
 
-- **TikZ über MCP:** `tikz_render` erstellt `figures/` automatisch, speichert
-  bearbeitbare Grafiken und liefert PDF sowie PNG-Vorschau.
-- **Bestehende Grafiken ändern:** Änderungen prüfen den vorher gelesenen
-  Dateistand; fehlgeschlagene Kompilierungen lassen die Quelle unverändert.
+- **TikZ via MCP:** `tikz_render` creates `figures/` automatically, saves
+  editable figures and returns a PDF and PNG preview.
+- **Edit existing figures:** Changes are checked against the previously read
+  file contents; failed compilation leaves the source unchanged.
 
 ## 0.5.0
 
-- **MCP-Einrichtung:** Cursor-Verbindung im Projekt; Serverdatei bei Cursor,
-  Codex und Claude ausdrücklich auswählen, mit Prüfung und Abbruch ohne Änderungen.
-- **Flexible Einrichtung:** Bibliothek, Bib-Datei und Zitierstil separat
-  auswählen; beim Bib-Dateiwechsel werden die LaTeX-Verweise angepasst.
-- **Zitieren und Quellen synchronisieren:** Direkter Import beim Zitieren,
-  Abgleich der Checkbox-Auswahl und Prüfung auf mögliche Dubletten.
-- **Zitier-Schlüssel umbenennen:** **Migrate existing citation keys** zeigt
-  die geplanten Änderungen vor dem Anwenden und sichert die Originaldateien.
-- **KI-Anbindung erweitert:** Recherche, Quellennotizen, Wiederherstellung aus
-  dem Papierkorb, Sammlungsverwaltung und Auswahl vorhandener Projekt-Bib-Dateien.
-- **Neues Extension-Icon** für die Erweiterungsübersicht.
+- **MCP setup:** Project-level Cursor connection; explicitly select the server
+  file for Cursor, Codex and Claude, with validation and cancellation without changes.
+- **Flexible setup:** Select the library, bibliography file and citation style
+  separately; switching bibliography files updates LaTeX references.
+- **Citations and source sync:** Import sources directly when citing, sync the
+  checkbox selection and check for potential duplicates.
+- **Rename citation keys:** **Migrate existing citation keys** previews the
+  planned changes before applying them and backs up the original files.
+- **Expanded AI integration:** Research, source notes, restore from trash,
+  collection management and selection of existing project bibliography files.
+- **New extension icon** for the extensions view.

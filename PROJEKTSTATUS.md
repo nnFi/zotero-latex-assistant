@@ -1,8 +1,22 @@
 # Projektstatus
 
-Stand: 4. November 2026 · Quellversion 1.0.0 · Release vorbereitet
+Stand: 1. Dezember 2026 · Quellversion 1.2.0
 
-## Release 1.0.0
+## Automatische MCP-Einrichtung
+
+- Alle vier Client-Befehle kopieren den gebündelten Server ohne Dateidialog nach
+  `.zotero/mcp/server.cjs` im gewählten Projekt und konfigurieren diesen Pfad.
+- Erneutes Einrichten nach einem Erweiterungsupdate aktualisiert die Projektkopie;
+  anschließend den MCP im KI-Client neu starten. Geänderte Dateien werden unter
+  `.zotero/backups/mcp-…/` gesichert. Konfigurationskonflikte und ungespeicherte
+  Server-/Konfigurationsdateien verhindern die Einrichtung.
+- Optionale Projekt-OCR ergänzt PDF-Importe um Markdown-Anhänge. Modellwahl,
+  Installation und Konvertierung liegen in `src/ocr/` und `src/zotero/ocr.ts`;
+  PDF und Markdown teilen sich Dateiprüfung und Anhangsimport.
+- Prüfung: `npm run check`, `npm test` und `npm run package`. Der Paketbau
+  aktualisiert VSIX und Standalone-Server.
+
+## Historischer Stand: Release 1.0.0
 
 - Versionsangaben in `package.json`, `package-lock.json` und `src/shared/version.ts`
   auf `1.0.0` gesetzt; Release-Notizen in der README ergänzt.
@@ -19,26 +33,24 @@ Stand: 4. November 2026 · Quellversion 1.0.0 · Release vorbereitet
   vorgegeben, da dessen regulärer Versionsbereich noch die betroffene 10er-Reihe
   verwendet. Diese Vorgabe beim nächsten Upstream-Update erneut prüfen.
   Die Laufzeit-Abhängigkeiten bleiben unverändert.
-- **Noch kein Build oder Release von 1.0.0.** Auf ausdrücklichen Benutzerwunsch
-  bleiben `zotero-latex-assistant-latest.vsix` und `mcp-latest.cjs` unverändert auf
-  `0.7.2`. Neubau erst nach ausdrücklicher Freigabe.
+- Zum damaligen Stand waren die Quellen auf `1.0.0` vorbereitet, die Pakete
+  `zotero-latex-assistant-latest.vsix` und `mcp-latest.cjs` noch auf `0.7.2`.
 
 ## Umgesetzt
 
 - Zotero-Bibliotheken und Sammlungen durchsuchen, Projekt zuordnen und Quellen auswählen.
 - BibLaTeX einrichten, zitieren und die `.bib` abgleichen; stabile Schlüssel, Dublettenprüfung, Vorschau und Sicherungen. Automatische MacTeX-Pfadsuche ergänzt.
-- Lokaler MCP für Recherche, Quellen, Notizen, Sammlungen und PDFs; Einrichtung für VS Code / Copilot, Codex, Claude und Cursor mit selbst gewählter Serverdatei.
-- DOI-/ISBN-Import, PubCheck und Zitationszahlen; PDF-Weitergabe ohne lokale Textextraktion oder OCR.
+- Lokaler MCP für Recherche, Quellen, Notizen, Sammlungen und PDFs; Einrichtung für VS Code / Copilot, Codex, Claude und Cursor mit automatischer Serverablage im Projekt.
+- DOI-/ISBN-Import, PubCheck und Zitationszahlen; PDF-/Markdown-Weitergabe und optionale lokale OCR.
 - Extension-Detailseite mit eingebundenen Anleitungen und internen Links; alle sechs Review-Befunde F1–F6 behoben.
 - Neuer MCP-Endpunkt `tikz_render`: lokale TikZ-Kompilierung, automatische Ablage in `figures/`, PDF/PNG im Cache und direkte PNG-Vorschau; explizite Projektwahl und Hashschutz für Änderungen.
 - Optionale TikZ-Schriftwahl oder Übernahme aus der `.tex`-Hauptdatei; LuaLaTeX und XeLaTeX ergänzt. Die Schriftauswahl bleibt auf die Grafik begrenzt.
 
 ## Vor der Veröffentlichung
 
-- Nach Freigabe den vollständigen Testlauf und `npm run package` für den
-  vorbereiteten Stand ausführen. VSIX und eigenständigen MCP-Server auf Version
-  `1.0.0`, Paketinhalt und Lizenztexte prüfen und gemeinsam mit den Änderungen
-  committen. Bis dahin bleiben die Pakete auf `0.7.2`.
+- Für aktuelle Änderungen den vollständigen Testlauf und `npm run package`
+  ausführen. `zotero-latex-assistant-latest.vsix`, `mcp-latest.cjs`, Paketinhalt
+  und Lizenztexte prüfen und bei einem Commit gemeinsam aufnehmen.
 - Für eine Marketplace-Veröffentlichung sicherstellen, dass die eingetragene
   Publisher-ID `finn-plassmeier` zum eigenen Marketplace-Publisher-Konto gehört.
   Die Kontoanlage bzw. Zuordnung wurde durch die lokale Konfiguration nicht geprüft.

@@ -10,7 +10,7 @@ import { CONFIG_FILE, newProjectConfig, readProjectConfig, saveProjectConfig } f
 import { bibEntries, mergeBibliography } from "../src/biblatex/importer";
 import type { ProjectController } from "../src/views/projectCommands";
 
-const config = { ...newProjectConfig(), library: { type: "user" as const, id: 0 }, collectionKey: "ROOT0001", serverId: "old-database",
+const config = { ...newProjectConfig(), ocr: { enabled: false, model: null }, library: { type: "user" as const, id: 0 }, collectionKey: "ROOT0001", serverId: "old-database",
   bibFile: "refs.bib", citationStyle: "numeric", importedItemKeys: ["ITEM0001"], citationKeys: { ITEM0001: "Old2024" } };
 const manuscript = '% \\autocite{Old2024} is a comment\n\\documentclass{article}\n\\usepackage[style=numeric]{biblatex}\n\\addbibresource{refs.bib}\n\\begin{document}A claim \\autocite[12]{Old2024}.\\printbibliography\\end{document}\n';
 const bibliography = mergeBibliography('@book{manual,title={Keep this independent source}}\n', ['@book{Old2024,title={Imported source}}']);

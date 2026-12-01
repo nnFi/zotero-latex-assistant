@@ -20,6 +20,11 @@ test("packaged extension renders its source list and applies styles only to acti
   const dist = path.join(extensionRoot, "dist");
   await mkdir(path.join(dist, "webview"), { recursive: true });
   await mkdir(projectRoot);
+  await mkdir(path.join(dist, "mcp"));
+  const bundledServer = path.join(dist, "mcp", "server.cjs");
+  const bundledServerText = await readFile(process.env.ZOTERO_MCP_TEST_SERVER ?? path.resolve(__dirname, "../mcp/server.cjs"), "utf8");
+  await writeFile(bundledServer, bundledServerText);
+  const projectServer = path.join(projectRoot, ".zotero", "mcp", "server.cjs");
   const texRoot = path.join(root, "local TeX installation");
   await mkdir(texRoot);
   for (const name of ["biblatex.sty", "numeric.bbx", "numeric.cbx"]) await writeFile(path.join(texRoot, name), "Local style fixture");
@@ -27,7 +32,7 @@ test("packaged extension renders its source list and applies styles only to acti
   await copyFile(process.env.ZOTERO_EXTENSION_TEST_BUNDLE ?? path.resolve(__dirname, "../extension.cjs"), filename);
   const script = await readFile(process.env.ZOTERO_EXTENSION_TEST_WEBVIEW ?? path.resolve(__dirname, "../webview/sourceList.js"), "utf8");
   await copyFile(process.env.ZOTERO_EXTENSION_TEST_WEBVIEW ?? path.resolve(__dirname, "../webview/sourceList.js"), path.join(dist, "webview/sourceList.js"));
-  await saveProjectConfig(projectRoot, { ...newProjectConfig(), library: { type: "user", id: 0 } });
+  await saveProjectConfig(projectRoot, { ...newProjectConfig(), library: { type: "user", id: 0 }, ocr: { enabled: false, model: null } });
 
   const uri = (file: string) => ({ scheme: "file", fsPath: file, toString: () => pathToFileURL(file).href });
   const folder = { name: "Project", uri: uri(projectRoot) };
@@ -36,11 +41,10 @@ test("packaged extension renders its source list and applies styles only to acti
   const commands = new Map<string, () => Promise<void>>();
   const errors: string[] = [];
   const panels: { disposed: boolean; webview: { html: string }; dispose(): void }[] = [];
-  const selectedServer = path.join(root, "manual server \"chosen\".cjs");
-  await writeFile(selectedServer, "// Explicitly chosen file; setup must not execute it.\n");
-  const mcpUi = { selection: selectedServer as string | undefined, scheme: "file", menuCommand: "",
+  const mcpUi = { menuCommand: "",
     dialogs: [] as { title: string; defaultUri?: unknown; canSelectFiles: boolean; canSelectFolders: boolean; canSelectMany: boolean }[],
-    opened: [] as string[], menus: [] as { label: string; command: string }[][] };
+    opened: [] as string[], menus: [] as { label: string; command: string }[][],
+    ocrChoices: [] as { label: string; detail?: string }[], cancelOcr: false };
   const textDocuments: { uri: ReturnType<typeof uri>; isDirty: boolean }[] = [];
   const fakeVscode = {
     Uri: { file: uri, joinPath: (base: { fsPath: string }, ...parts: string[]) => uri(path.join(base.fsPath, ...parts)) },
@@ -60,6 +64,10 @@ test("packaged extension renders its source list and applies styles only to acti
       createStatusBarItem: () => ({ show() {}, dispose() {} }), createTreeView: subscription,
       showErrorMessage: (message: string) => { errors.push(message); },
       showQuickPick: async (entries: { label: string; command?: string }[]) => {
+        if (entries.some((entry) => entry.label === "OCRia-nano-1")) {
+          mcpUi.ocrChoices = entries;
+          if (mcpUi.cancelOcr) return undefined;
+        }
         if (entries.some((entry) => entry.command === "setupCursor")) {
           mcpUi.menus.push(entries as { label: string; command: string }[]);
           if (mcpUi.menuCommand) return entries.find((entry) => entry.command === mcpUi.menuCommand);
@@ -68,7 +76,7 @@ test("packaged extension renders its source list and applies styles only to acti
       }, showInformationMessage() {},
       showOpenDialog: async (options: typeof mcpUi.dialogs[number]) => {
         mcpUi.dialogs.push(options);
-        return mcpUi.selection ? [{ ...uri(mcpUi.selection), scheme: mcpUi.scheme }] : undefined;
+        return undefined;
       },
       showTextDocument: async (file: ReturnType<typeof uri>) => { mcpUi.opened.push(file.fsPath); },
       createWebviewPanel: () => {
@@ -165,12 +173,10 @@ Text
     const text = await readFile(path.join(projectRoot, file), "utf8");
     const config = client === "Codex" ? parseToml(text).mcp_servers as Record<string, { args: string[] }>
       : client === "VSCode" ? JSON.parse(text).servers : JSON.parse(text).mcpServers;
-    assert.equal(config.zotero_latex_assistant.args[0], selectedServer);
+    assert.equal(config.zotero_latex_assistant.args[0], projectServer);
+    assert.equal(await readFile(projectServer, "utf8"), bundledServerText);
     assert.equal(config.zotero_latex_assistant.args[2], projectRoot);
-    const options = mcpUi.dialogs.at(-1)!;
-    assert.equal(options.defaultUri, undefined, "No bundled server path may be selected by default");
-    assert.equal(options.canSelectFiles, true); assert.equal(options.canSelectFolders, false); assert.equal(options.canSelectMany, false);
-    assert(options.title.includes(client === "VSCode" ? "VS Code / Copilot" : client));
+    assert.equal(mcpUi.dialogs.length, 0, "MCP setup deploys the bundled server without opening a file picker");
     assert(mcpUi.opened.includes(path.join(projectRoot, file)));
   }
   for (const command of ["setupCursor", "setupVSCode"]) {
@@ -182,38 +188,51 @@ Text
       const contributed = manifest.contributes.commands.find((item: { command: string }) => item.command === `zoteroLatexAssistant.${entry.command}`);
       assert.equal(entry.label, contributed?.title);
     }
-    assert.equal(mcpUi.dialogs.length, dialogsBefore + 1);
+    assert.equal(mcpUi.dialogs.length, dialogsBefore);
     assert.deepEqual(errors, []);
   }
   mcpUi.menuCommand = "";
-  mcpUi.selection = undefined;
+  const updatedServer = "throw new Error('Setup must copy the server without executing it');\n";
+  await writeFile(bundledServer, updatedServer);
+  await commands.get("zoteroLatexAssistant.setupVSCode")!();
+  assert.deepEqual(errors, []);
+  assert.equal(await readFile(projectServer, "utf8"), updatedServer, "Repeating setup installs the current extension's bundle");
+
+  for (const [client, file] of Object.entries(targets)) {
+    const before = await readFile(path.join(projectRoot, file), "utf8");
+    textDocuments.push({ uri: uri(path.join(projectRoot, file)), isDirty: true });
+    await commands.get(`zoteroLatexAssistant.setup${client}`)!();
+    assert.match(errors.at(-1)!, /Save the open MCP configuration/);
+    assert.equal(await readFile(path.join(projectRoot, file), "utf8"), before);
+    assert.equal(await readFile(projectServer, "utf8"), updatedServer);
+    textDocuments.length = 0;
+  }
+  assert.equal(errors.length, 4);
+  textDocuments.push({ uri: uri(projectServer), isDirty: true });
+  await commands.get("zoteroLatexAssistant.setupVSCode")!();
+  assert.equal(errors.length, 5);
+  assert.match(errors.at(-1)!, /Save the open MCP configuration and server file/);
+  textDocuments.length = 0;
+  await rm(bundledServer);
   const opened = mcpUi.opened.length;
   for (const [client, file] of Object.entries(targets)) {
     const before = await readFile(path.join(projectRoot, file), "utf8");
     await commands.get(`zoteroLatexAssistant.setup${client}`)!();
     assert.equal(await readFile(path.join(projectRoot, file), "utf8"), before);
+    assert.equal(await readFile(projectServer, "utf8"), updatedServer);
   }
-  assert.equal(mcpUi.opened.length, opened); assert.deepEqual(errors, []);
-
-  const cursorBefore = await readFile(path.join(projectRoot, targets.Cursor), "utf8");
-  const invalid = path.join(root, "wrong.txt"); await writeFile(invalid, "");
-  const directory = path.join(root, "folder.cjs"); await mkdir(directory);
-  for (const choice of [invalid, directory, path.join(root, "missing.cjs")]) {
-    mcpUi.selection = choice;
-    await commands.get("zoteroLatexAssistant.setupCursor")!();
-    assert.equal(await readFile(path.join(projectRoot, targets.Cursor), "utf8"), cursorBefore);
-  }
-  assert.equal(errors.length, 3);
-  mcpUi.selection = selectedServer; mcpUi.scheme = "vscode-remote";
-  await commands.get("zoteroLatexAssistant.setupCursor")!();
-  assert.equal(errors.length, 4); mcpUi.scheme = "file";
-  textDocuments.push({ uri: uri(path.join(projectRoot, targets.Cursor)), isDirty: true });
-  await commands.get("zoteroLatexAssistant.setupCursor")!();
-  assert.equal(errors.length, 5); assert.match(errors.at(-1)!, /Save the open MCP configuration/);
-  assert.equal(await readFile(path.join(projectRoot, targets.Cursor), "utf8"), cursorBefore);
-  const vscodeBefore = await readFile(path.join(projectRoot, targets.VSCode), "utf8");
-  textDocuments.push({ uri: uri(path.join(projectRoot, targets.VSCode)), isDirty: true });
-  await commands.get("zoteroLatexAssistant.setupVSCode")!();
-  assert.equal(errors.length, 6); assert.match(errors.at(-1)!, /Save the open MCP configuration/);
-  assert.equal(await readFile(path.join(projectRoot, targets.VSCode), "utf8"), vscodeBefore);
+  assert.equal(errors.length, 9);
+  assert.equal(mcpUi.opened.length, opened);
+  assert.equal(mcpUi.dialogs.length, 0);
+  const errorsBeforeOcr = errors.length;
+  await commands.get("zoteroLatexAssistant.configureOcr")!();
+  assert.equal(errors.length, errorsBeforeOcr);
+  assert.match(mcpUi.ocrChoices.find((entry) => entry.label === "OCRia-nano-1")!.detail!, /60–75 MB/);
+  assert.match(mcpUi.ocrChoices.find((entry) => entry.label === "Granite Docling V2 500M")!.detail!, /1\.15 GB/);
+  assert(!mcpUi.ocrChoices.some((entry) => /RAM/i.test(entry.detail ?? "")));
+  assert.equal((await readProjectConfig(projectRoot))!.ocr!.enabled, false);
+  const savedOcr = await readFile(path.join(projectRoot, CONFIG_FILE), "utf8");
+  mcpUi.cancelOcr = true;
+  await commands.get("zoteroLatexAssistant.configureOcr")!();
+  assert.equal(await readFile(path.join(projectRoot, CONFIG_FILE), "utf8"), savedOcr, "Dismissing model selection changes nothing");
 });

@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { newProjectConfig, saveProjectConfig, readProjectText, CONFIG_FILE } from "../src/config/project";
 import { ZoteroProjectService } from "../src/zotero/projectService";
 import type { LibraryRef } from "../src/shared/types";
+import type { OcrRuntime } from "../src/ocr/runtime";
 
 const parentKey = "ITEM2345";
 const collection = "COLL2345";
@@ -15,7 +16,7 @@ const headers = { "Zotero-API-Version": "3", "Zotero-Server-ID": "db-A" };
 const pdfBytes = Buffer.from("%PDF-1.7\nPDF payload\x00\xff\x80\n%%EOF", "latin1");
 const hash = (bytes: Buffer, algorithm = "sha256") => createHash(algorithm).update(bytes).digest("hex");
 
-async function fixture(t: { after(fn: () => Promise<void>): void }, library: LibraryRef = { type: "user", id: 0 }) {
+async function fixture(t: { after(fn: () => Promise<void>): void }, library: LibraryRef = { type: "user", id: 0 }, ocrRuntime?: OcrRuntime) {
   const root = await mkdtemp(path.join(tmpdir(), "mcp-pdf-write-")); t.after(() => rm(root, { force: true, recursive: true }));
   const config = { ...newProjectConfig(), library, collectionKey: collection, serverId: "db-A", bibFile: "refs.bib" };
   await saveProjectConfig(root, config); await writeFile(path.join(root, "refs.bib"), "Original bibliography");
@@ -29,7 +30,7 @@ async function fixture(t: { after(fn: () => Promise<void>): void }, library: Lib
   let version = 10;
   const control = { denied: false, changedServer: false, remember: true, loseCreate: false, absentCreate: false, loseUpload: false,
     loseRegistration: false, badStoredBytes: false, rejectRegistration: false, existingFile: false, redirectUpload: false,
-    createStatus: undefined as number | undefined, failedCode: undefined as number | undefined,
+    allowMarkdown: false, createStatus: undefined as number | undefined, failedCode: undefined as number | undefined,
     malformedCreate: false, readStatus: undefined as number | undefined,
     uploadUrl: undefined as string | undefined, beforeAuthorization: undefined as (() => Promise<void>) | undefined,
     beforeUpload: undefined as (() => Promise<void>) | undefined };
@@ -51,7 +52,7 @@ async function fixture(t: { after(fn: () => Promise<void>): void }, library: Lib
     if (p.startsWith("/api/local/uploads/")) {
       counts.uploads++;
       assert.equal((init!.headers as Record<string, string>)["Zotero-API-Key"], undefined);
-      assert.equal((init!.headers as Record<string, string>)["Content-Type"], "application/pdf");
+      assert.equal((init!.headers as Record<string, string>)["Content-Type"], uploads.get(p.split("/").at(-1)!)!.params.get("contentType"));
       if (control.redirectUpload) return new Response(null, { status: 302, headers: { ...responseHeaders, Location: "https://evil.example/upload" } });
       const pending = uploads.get(p.split("/").at(-1)!)!;
       pending.bytes = Buffer.from(init!.body as Uint8Array);
@@ -97,15 +98,20 @@ async function fixture(t: { after(fn: () => Promise<void>): void }, library: Lib
         }
         counts.uploadAuthorizations++;
         assert(!String(init.body).includes("+"), "spaces must use percent encoding");
-        assert.equal(params.get("filename"), path.basename(pdfPath)); assert.equal(Number(params.get("filesize")), pdfBytes.length);
-        assert(Number(params.get("mtime")) >= 10000000000); assert.equal(params.get("md5"), hash(pdfBytes, "md5"));
+        if (params.get("contentType") === "text/markdown") {
+          assert(control.allowMarkdown); assert.match(params.get("filename")!, /\.md$/); assert(Number(params.get("filesize")) > 0);
+        } else {
+          assert.equal(params.get("filename"), path.basename(pdfPath)); assert.equal(Number(params.get("filesize")), pdfBytes.length);
+          assert.equal(params.get("md5"), hash(pdfBytes, "md5"));
+        }
+        assert(Number(params.get("mtime")) >= 10000000000);
         if (control.existingFile) {
           await mkdir(path.dirname(storage(key)), { recursive: true }); await writeFile(storage(key), pdfBytes);
           Object.assign(items.get(key)!, { md5: hash(pdfBytes, "md5"), version: ++version });
           return json({ exists: 1 });
         }
         const uploadKey = String(uploads.size + 1).padStart(32, "U"); uploads.set(uploadKey, { key, params });
-        return json({ uploadKey, url: control.uploadUrl ?? `http://localhost:23119/api/local/uploads/${uploadKey}`, contentType: "application/pdf", prefix: "", suffix: "" });
+        return json({ uploadKey, url: control.uploadUrl ?? `http://localhost:23119/api/local/uploads/${uploadKey}`, contentType: params.get("contentType"), prefix: "", suffix: "" });
       }
     }
     if (p === `${prefix}/items/${parentKey}/children`) return json([...items.keys()].filter((key) => key !== parentKey).map(entry));
@@ -116,8 +122,8 @@ async function fixture(t: { after(fn: () => Promise<void>): void }, library: Lib
     }
     return json({}, 404);
   };
-  const service = new ZoteroProjectService(root, { fetch });
-  const restarted = () => new ZoteroProjectService(root, { fetch: (input, init) => fetch(input, init) });
+  const service = new ZoteroProjectService(root, { fetch }, undefined, ocrRuntime);
+  const restarted = () => new ZoteroProjectService(root, { fetch: (input, init) => fetch(input, init) }, undefined, ocrRuntime);
   const attach = (requestId = "pdf-write-request", using = service, title?: string) => using.attachPdf(library, parentKey, pdfPath, requestId, 10, title);
   return { root, config, library, pdfPath, source, items, control, counts, service, restarted, attach, storage, postedKeys };
 }
@@ -343,4 +349,93 @@ test("registration precondition failure leaves the allocated attachment and can 
   await assert.rejects(f.attach(), /incomplete or uncertain/); assert.equal(f.counts.creates, 1);
   f.control.rejectRegistration = false; assert.equal((await f.attach(undefined, f.restarted())).status, "attached");
   assert.equal(f.counts.creates, 1);
+});
+
+test("each selected OCR model produces one independent Markdown attachment, reused on retries and preferred when reading", async (t) => {
+  for (const model of ["ocria-nano", "granite-docling-500m"] as const) {
+    let conversions = 0;
+    const runtime: OcrRuntime = { installed: async (_root, selected) => ({ model: selected, fingerprint: "fixture-v1" }),
+      convert: async (_root, selected) => { assert.equal(selected, model); conversions++; return "# Study\n\n| Result | Value |\n|---|---|\n| Ä | 42 |"; } };
+    const f = await fixture(t, { type: "user", id: 0 }, runtime); f.control.allowMarkdown = true;
+    await saveProjectConfig(f.root, { ...f.config, ocr: { enabled: true, model } }, await readProjectText(f.root, CONFIG_FILE));
+    const result = await f.attach(); assert(result.markdown.status === "attached");
+    assert.equal(result.markdown.model, model); assert.equal(f.counts.creates, 2);
+    assert.deepEqual(await readFile(result.localPath), pdfBytes, "The original PDF is untouched");
+    assert.match(await readFile(result.markdown.localPath, "utf8"), /source SHA-256:.*\n\n# Study/);
+    assert.match(await readFile(result.markdown.localPath, "utf8"), /\| Ä \| 42 \|/);
+    const retry = await f.attach(undefined, f.restarted()); assert(retry.markdown.status === "already-attached");
+    assert.equal(retry.markdown.attachmentKey, result.markdown.attachmentKey); assert.equal(conversions, 1);
+    assert.equal(f.counts.creates, 2); assert.equal(f.counts.uploads, 2);
+    const listed = await f.service.attachments(f.library, parentKey);
+    assert.equal(listed.preferredAttachmentKey, result.markdown.attachmentKey);
+    const content = await f.service.sourceContent(f.library, parentKey, true);
+    assert.equal(content.mimeType, "text/markdown"); assert.match(content.text!, /# Study/);
+    await saveProjectConfig(f.root, { ...f.config, ocr: { enabled: false, model } }, await readProjectText(f.root, CONFIG_FILE));
+    assert.equal((await f.restarted().sourceContent(f.library, parentKey)).mimeType, "text/markdown", "Opt-out disables generation, not reading an existing Markdown file");
+  }
+});
+
+test("disabled or missing OCR keeps PDF-only mode without model calls; conversion errors preserve a successful PDF import", async (t) => {
+  let conversions = 0;
+  const runtime: OcrRuntime = { installed: async () => undefined, convert: async () => { conversions++; throw new Error("must not run"); } };
+  const f = await fixture(t, { type: "user", id: 0 }, runtime);
+  await saveProjectConfig(f.root, { ...f.config, ocr: { enabled: true, model: "ocria-nano" } }, await readProjectText(f.root, CONFIG_FILE));
+  assert.equal((await f.attach()).markdown.status, "pdf-only"); assert.equal(conversions, 0);
+  const failed = await fixture(t, { type: "user", id: 0 }, { installed: async (_root, model) => ({ model, fingerprint: "v1" }),
+    convert: async () => { throw new Error("OCR failed on this document"); } });
+  await saveProjectConfig(failed.root, { ...failed.config, ocr: { enabled: true, model: "granite-docling-500m" } }, await readProjectText(failed.root, CONFIG_FILE));
+  const result = await failed.attach(); assert.equal(result.status, "attached"); assert.equal(result.markdown.status, "failed");
+  assert.equal(failed.counts.creates, 1); assert.deepEqual(await readFile(result.localPath), pdfBytes);
+  assert.equal((await failed.service.sourceContent(failed.library, parentKey)).mimeType, "application/pdf");
+});
+
+test("Markdown duplicate detection accepts .markdown and MIME-identified attachments without another upload", async (t) => {
+  const runtime: OcrRuntime = { installed: async (_root, model) => ({ model, fingerprint: "v1" }), convert: async () => "# Existing extraction" };
+  const f = await fixture(t, { type: "user", id: 0 }, runtime); f.control.allowMarkdown = true;
+  await saveProjectConfig(f.root, { ...f.config, ocr: { enabled: true, model: "ocria-nano" } }, await readProjectText(f.root, CONFIG_FILE));
+  const result = await f.attach(); assert(result.markdown.status === "attached");
+  const markdown = result.markdown;
+  const bytes = await readFile(markdown.localPath);
+  const id = path.basename(markdown.localPath, ".md");
+  for (const filename of ["existing.markdown", "converted.txt"]) {
+    f.items.get(markdown.attachmentKey)!.filename = filename;
+    await writeFile(f.storage(markdown.attachmentKey), bytes);
+    await rm(path.join(f.root, ".zotero/mcp/attachments", hash(Buffer.from(`ocr-${id}`)) + ".json"));
+    const retry = await f.restarted().convertPdf(f.library, parentKey, result.attachmentKey);
+    assert.equal(retry.status, "already-attached");
+    assert("attachmentKey" in retry); assert.equal(retry.attachmentKey, markdown.attachmentKey);
+    assert.equal(f.counts.creates, 2); assert.equal(f.counts.uploads, 2);
+  }
+});
+
+test("a lost Markdown upload resumes its reserved attachment and exact output without regenerating or duplicating", async (t) => {
+  let conversions = 0;
+  const runtime: OcrRuntime = { installed: async (_root, model) => ({ model, fingerprint: "v1" }),
+    convert: async () => { conversions++; return "# Frozen extraction"; } };
+  const f = await fixture(t, { type: "user", id: 0 }, runtime); f.control.allowMarkdown = true;
+  const pdf = await f.attach();
+  await saveProjectConfig(f.root, { ...f.config, ocr: { enabled: true, model: "ocria-nano" } }, await readProjectText(f.root, CONFIG_FILE));
+  f.control.loseUpload = true;
+  await assert.rejects(f.service.convertPdf(f.library, parentKey, pdf.attachmentKey), /same requestId/);
+  const result = await f.restarted().convertPdf(f.library, parentKey, pdf.attachmentKey);
+  assert.equal(result.status, "attached"); assert.equal(conversions, 1); assert.equal(f.counts.creates, 2);
+  assert.equal((await f.restarted().sourceContent(f.library, parentKey, true)).mimeType, "text/markdown");
+});
+
+test("PDF or project changes during OCR prevent Markdown writes", async (t) => {
+  for (const change of ["source", "pdf", "settings"] as const) {
+    let modify: () => Promise<void> = async () => {};
+    const f = await fixture(t, { type: "user", id: 0 }, { installed: async (_root, model) => ({ model, fingerprint: "v1" }),
+      convert: async () => { await modify(); return "# Extracted text"; } });
+    await saveProjectConfig(f.root, { ...f.config, ocr: { enabled: true, model: "ocria-nano" } }, await readProjectText(f.root, CONFIG_FILE));
+    modify = async () => {
+      if (change === "source") f.source.version = 99;
+      if (change === "settings") await saveProjectConfig(f.root, { ...f.config, ocr: { enabled: false, model: "ocria-nano" } }, await readProjectText(f.root, CONFIG_FILE));
+      if (change === "pdf") {
+        const key = [...f.items.keys()].find((key) => key !== parentKey)!;
+        await writeFile(f.storage(key), "%PDF-1.7\nChanged during OCR\n%%EOF");
+      }
+    };
+    const result = await f.attach(); assert.equal(result.markdown.status, "failed"); assert.equal(f.counts.creates, 1);
+  }
 });

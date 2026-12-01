@@ -42,7 +42,10 @@ das offizielle TypeScript-SDK 2.3.1. Die Zotero-Geschäftslogik liegt in
 | `zotero_update_item` | Teilweise Metadatenänderungen validieren, versionsgeschützt schreiben und rücklesen |
 | `zotero_list_attachments` | Anhänge einer Quelle im Projektscope ohne Dateizugriff auflisten |
 | `zotero_attach_pdf` | Lokale PDF als gespeicherte Kopie anhängen, identische gespeicherte PDFs wiederverwenden und Dateibytes verifizieren |
-| `zotero_get_attachment` | Lokalen PDF-Pfad und optional unveränderte PDF-Bytes als eingebettete MCP-Ressource zurückgeben |
+| `zotero_get_attachment` | Einen PDF- oder Markdown-Anhang lesen; optional PDF-Bytes oder Markdown-Text mitliefern |
+| `zotero_get_source_content` | Vorhandenes Markdown einer Quelle bevorzugt lesen; andernfalls PDF |
+| `zotero_configure_ocr` | Markdown-Aktivierung und Modellwahl im Projekt speichern; nur auf ausdrücklichen Auftrag lokal installieren |
+| `zotero_convert_pdf_to_markdown` | Gespeichertes PDF mit dem ausgewählten Projektmodell in einen zusätzlichen Markdown-Anhang umwandeln |
 | `zotero_delete_item` | Quelle versionsgeschützt in den wiederherstellbaren Papierkorb verschieben |
 
 Schemas, Annotationen und Beschreibungen stehen direkt an den Registrierungen.
@@ -66,9 +69,13 @@ Der eigenständige Prozess speichert Zugangsschlüssel nur sitzungsbezogen im Sp
 
 Einrichtung für Codex und Claude, Metadatenschema, Wiederholungsverhalten,
 Papierkorbprüfung und Prüfgrenzen: [MCP-Dokumentation](../../docs/MCP.md).
-PDFs werden ohne lokale Textextraktion, OCR oder Modellaufruf weitergegeben.
+Das Lesen vorhandener Anhänge löst keine OCR aus. `zotero_get_source_content`
+bevorzugt Markdown und fällt bei dessen Abwesenheit auf PDF zurück.
+`zotero_get_attachment` unterstützt einen ausdrücklich gewählten Markdown- oder
+PDF-Anhang. Die optionale Projekt-OCR wird separat aktiviert und installiert;
+`zotero_attach_pdf` erzeugt dann nach dem PDF-Import zusätzlich Markdown.
 `includeContent=false` (Standard) liefert den geprüften lokalen Pfad; `true` ergänzt
-eine eingebettete `application/pdf`-Ressource. Die Lesefähigkeit hängt vom MCP-Client
+Markdown-Text oder eine eingebettete `application/pdf`-Ressource. Die Lesefähigkeit hängt vom MCP-Client
 bzw. seinem Datei-/PDF-Werkzeug ab. PDF-Anhängen ist über `zotero_attach_pdf`
 implementiert; Editorwerkzeuge sind noch nicht implementiert. Identifier-Recherche und
 der wissenschaftliche Ablauf sind über `zotero_research` und die DOI-/ISBN-Werkzeuge

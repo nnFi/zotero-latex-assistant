@@ -140,11 +140,11 @@ test("official MCP client exercises local tools and identifier tools over real b
   }
   const { tools } = await client.listTools();
   assert.equal(client.getServerVersion()?.version, APP_VERSION);
-  assert.equal(tools.length, 38);
+  assert.equal(tools.length, 41);
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, "object"); assert.equal(tool.outputSchema?.type, "object");
     assert.equal(tool.annotations?.openWorldHint, ["zotero_lookup_identifier", "zotero_import_identifier", "zotero_research", "zotero_check_sources",
-      "zotero_check_candidate", "zotero_check_reference", "zotero_check_bibliography", "zotero_get_citations", "zotero_get_fulltext"].includes(tool.name));
+      "zotero_check_candidate", "zotero_check_reference", "zotero_check_bibliography", "zotero_get_citations", "zotero_get_fulltext", "zotero_configure_ocr"].includes(tool.name));
   }
   assert.equal(tools.find((tool) => tool.name === "zotero_delete_item")!.annotations!.destructiveHint, true);
   assert.equal(tools.find((tool) => tool.name === "tikz_render")!.annotations!.readOnlyHint, false);
@@ -164,6 +164,14 @@ test("official MCP client exercises local tools and identifier tools over real b
   };
   const context = await call("zotero_get_context");
   assert.equal(context.mode, "project"); assert.equal(context.project, root);
+  assert.equal((context.ocr as { configured: boolean }).configured, false);
+  const ocr = await call("zotero_configure_ocr", { enabled: true, model: "granite-docling-500m" });
+  assert.equal(ocr.enabled, true); assert.equal(ocr.selectedModel, "granite-docling-500m"); assert.equal(ocr.available, false);
+  assert.equal((await readProjectConfig(root))!.ocr!.model, "granite-docling-500m");
+  await call("zotero_configure_ocr", { enabled: false, model: "granite-docling-500m" });
+  assert.equal((await readProjectConfig(root))!.ocr!.enabled, false);
+  assert.deepEqual((await call("zotero_get_context")).ocr, { configured: true, enabled: false,
+    selectedModel: "granite-docling-500m", installed: [], available: false });
   assert.equal((await call("zotero_set_project_bib_file")).status, "not-found");
   await writeFile(path.join(root, "one.bib"), ""); await writeFile(path.join(root, "two.bib"), "");
   const ambiguousBib = await call("zotero_set_project_bib_file");
@@ -262,6 +270,8 @@ test("official MCP client exercises local tools and identifier tools over real b
   assert.equal((attachments.attachments as unknown[]).length, 1);
   const file = await call("zotero_get_attachment", { library: item.library, itemKey: item.key, attachmentKey: "PDF12345" });
   assert.equal(file.localPath, pdfPath); assert.equal(file.sizeBytes, pdfBytes.length);
+  assert.equal((await call("zotero_get_source_content", { library: item.library, itemKey: item.key })).mimeType, "application/pdf");
+  assert.equal((await call("zotero_convert_pdf_to_markdown", { library: item.library, itemKey: item.key, attachmentKey: "PDF12345" })).status, "pdf-only");
   const pdfResult = await client.callTool({ name: "zotero_get_attachment", arguments: { library: item.library, itemKey: item.key, attachmentKey: "PDF12345", includeContent: true } });
   assert(!pdfResult.isError);
   const resource = pdfResult.content.find((content) => content.type === "resource");

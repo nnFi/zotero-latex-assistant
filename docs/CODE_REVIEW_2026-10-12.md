@@ -81,7 +81,7 @@ Das neue VSIX ist gebaut und enthält die aktuellen Bundles. Die MCP-Transportpr
 
 ## F4 — P2: Eindeutige Schreibablehnung blockiert Wiederholungen dauerhaft (behoben)
 
-**Fundstelle:** [projectService.ts](../src/zotero/projectService.ts), Zeilen 359–370; [pdfImport.ts](../src/zotero/pdfImport.ts), Zeilen 118–130.
+**Fundstelle:** [projectService.ts](../src/zotero/projectService.ts), damalige Zeilen 359–370; [attachmentImport.ts](../src/zotero/attachmentImport.ts) (damals `pdfImport.ts`), damalige Zeilen 118–130.
 
 Die Journale werden unmittelbar vor dem POST auf `submitted` bzw. `create-submitted` gesetzt. Auch eine eindeutige HTTP-403-Ablehnung der eigentlichen Neuanlage lässt diesen Zustand bestehen. Eine spätere Wiederholung findet den reservierten Key nicht und wird dauerhaft als unklarer Ausgang behandelt.
 

@@ -11,10 +11,11 @@ Stand: 12. Oktober 2026. Der Projektauftrag ist in
 | `src/config/` | Maschineneinstellungen und `.zotero/config.json` | Validierte Projektzuordnung, Dateischutz und Bib-Erkennung |
 | `src/zotero/` | Transportneutraler Zugriff auf Zotero | Leseclient, Detail-/Exportabruf, CSL-Dateiliste, Anhangsmetadaten, lokale Autorisierung, Neuanlage, partielles Update, Papierkorb und PDF-Dateiweitergabe |
 | `src/biblatex/` | Export, sichere Dateizusammenführung und Zitationen | Nativer Export, geschützter Import und Einfügen von Zitationen |
-| `src/zotero/attachmentFiles.ts`, `src/zotero/pdfImport.ts` | Lokale PDF-Dateien | Dateiprüfung und Anhangsimport; Agent erhält PDF-Dateien ohne lokale Textextraktion |
+| `src/zotero/attachmentFiles.ts`, `src/zotero/attachmentImport.ts` | Lokale PDF- und Markdown-Dateien | Gemeinsame Dateiprüfung, Dublettenprüfung und wiederaufnehmbarer Anhangsimport |
+| `src/ocr/`, `src/zotero/ocr.ts` | Optionale lokale OCR | Modellkatalog, Installation und PDF-zu-Markdown-Konvertierung mit persistentem Ergebnis für Wiederholungen |
 | `src/research/` | Externe Recherche und Metadatenverifikation | Crossref-DOI-/Titelsuche mit Metadatenvorschau |
 | `src/shared/` | Typen und einheitliche Fehler | Vorhanden |
-| `mcp/` | Eigenständiger Prozess über stdio | 33 Werkzeuge für Codex, Claude und andere lokale MCP-Clients |
+| `mcp/` | Eigenständiger Prozess über stdio | Werkzeuge für Codex, Claude und andere lokale MCP-Clients; [Werkzeugliste](../mcp/tools/README.md) |
 
 Die wissenschaftliche Orchestrierung liegt in `ZoteroProjectService.research`:
 Bestandsprüfung in Zotero/Projekt-.bib vor optionaler externer Suche, danach
@@ -480,14 +481,19 @@ und Transaktionsfunktionen. Ungespeicherte Editordaten benötigen weiterhin eine
 separate Editorbrücke.
 
 `src/config/mcp.ts` erstellt Client-Konfigurationen ohne VS Code.
-`src/views/mcpCommands.ts` verbindet diese mit Projektordnerauswahl und
-verpflichtender manueller `.cjs`-Dateiauswahl für sämtliche Einrichtungsaktionen.
-Es gibt keine automatische Auswahl des Extension-Installationspfads. Die Datei
-wird auf lokale URI, Endung, Lesbarkeit und Dateityp geprüft; Abbruch schreibt nichts.
-Codex erhält projektbezogene `.codex/config.toml`, Claude Code `.mcp.json` und
-Cursor `.cursor/mcp.json`. Alle starten die ausdrücklich ausgewählte Serverdatei mit
-explizitem Projektpfad. Die Aktion registriert nicht ausschließlich einen
-VS-Code-MCP-Provider. Details, Quellen, Sicherheitsregeln und Prüfgrenzen:
+`src/views/mcpCommands.ts` verbindet diese mit der Projektordnerauswahl und
+der mitgelieferten `dist/mcp/server.cjs` aus `context.extensionUri`. Alle vier
+Einrichtungsaktionen legen diese automatisch unter `.zotero/mcp/server.cjs`
+im gewählten Projekt ab. Ein erneuter Aufruf übernimmt die aktuelle Bundle-Version;
+eine Aktivierung allein aktualisiert keine Projektkopien.
+Codex erhält projektbezogene `.codex/config.toml`, Claude Code `.mcp.json`,
+Cursor `.cursor/mcp.json` und VS Code / Copilot `.vscode/mcp.json`. Alle starten
+die Projektkopie mit explizitem Projektpfad. Konfigurationen werden vor dem Schreiben
+validiert; ungespeicherte Editoränderungen an Konfiguration oder Server verhindern
+die Einrichtung. Server und Konfiguration nutzen `writeProjectChanges` mit
+Projektpfad-/Symlinkschutz, Änderungsvergleich, Sicherung unter
+`.zotero/backups/mcp-…/` und Rollback. Unveränderte Dateien werden nicht geschrieben.
+Die Aktion registriert nicht ausschließlich einen VS-Code-MCP-Provider. Details, Quellen, Sicherheitsregeln und Prüfgrenzen:
 [MCP mit Codex und Claude](MCP.md).
 
 

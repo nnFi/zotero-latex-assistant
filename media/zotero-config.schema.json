@@ -13,6 +13,18 @@
     "importedItemKeys"
   ],
   "properties": {
+    "ocr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "model"],
+      "description": "Project-local PDF-to-Markdown preference. Existing Markdown attachments can always be read without a model.",
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Generate a Markdown attachment after PDF imports when the selected model is installed." },
+        "model": { "enum": [null, "ocria-nano", "granite-docling-500m"], "description": "Selected local model, installed under .zotero/ocr/." }
+      },
+      "if": { "properties": { "enabled": { "const": true } } },
+      "then": { "properties": { "model": { "enum": ["ocria-nano", "granite-docling-500m"] } } }
+    },
     "version": {
       "const": 1
     },

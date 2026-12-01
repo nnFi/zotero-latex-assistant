@@ -9,18 +9,22 @@ Klassische Literaturverwaltung und KI-Unterstützung über den lokalen MCP-Serve
 **Aktueller Stand:** Zotero-Seitenleiste mit Bibliotheken, hierarchischen Sammlungen,
 Projektzuordnung in `.zotero/config.json`, gezieltem BibLaTeX-Import,
 Quellenliste mit Mehrfachauswahl, Einfügen von LaTeX-Zitationen und DOI-/Titelsuche über Crossref.
-Der lokale MCP-Server bietet außerdem 38 Werkzeuge für Lesen, wissenschaftliche Recherche,
+Der lokale MCP-Server bietet außerdem Werkzeuge für Lesen, wissenschaftliche Recherche,
 zitatabhängigen Bib-Import, Notizen, Dublettenprüfung, Quellenaktualisierung,
 bibliografische Neuanlage, Zotero-Papierkorb mit Wiederherstellung, Sammlungsverwaltung und PDF-Weitergabe
-an den Agenten sowie lokales TikZ-Rendering. PDFs aus Zotero werden unverändert
-als Datei übergeben, ohne lokale Textextraktion. `tikz_render` legt `figures/`
+an den Agenten sowie lokales TikZ-Rendering. Vorhandenes Markdown hat beim Lesen
+Vorrang vor PDF; die optionale [Projekt-OCR](MCP.md#project-local-pdf-to-markdown)
+erzeugt zusätzliche Markdown-Anhänge. `tikz_render` legt `figures/`
 automatisch an, speichert `.tikz`-Quellen und liefert PDF sowie PNG-Vorschau.
 [TikZ-Aufruf und Ablage](MCP.md#tikz-grafiken-im-latex-projekt).
-**Zotero: Set up Codex MCP connection**, **Zotero: Set up Claude MCP connection**
-und **Zotero: Set up Cursor MCP connection**
+**Zotero: Set up VS Code / Copilot MCP connection**, **Zotero: Set up Codex MCP connection**,
+**Zotero: Set up Claude MCP connection** und **Zotero: Set up Cursor MCP connection**
 richten das aktuelle Projekt für die jeweiligen VS-Code-KI-Erweiterungen ein.
-Alle drei Aktionen sind auch über das Zahnrad in der Zotero-Seitenleiste auswählbar
-und verlangen eine manuelle Auswahl der gewünschten `.cjs`-Serverdatei.
+Alle vier Aktionen sind auch über das Zahnrad in der Zotero-Seitenleiste auswählbar.
+Sie kopieren den mitgelieferten Server automatisch nach `.zotero/mcp/server.cjs`
+im gewählten Projekt und tragen diesen Pfad in die Client-Konfiguration ein.
+Nach einem Erweiterungsupdate denselben Befehl erneut aufrufen und den MCP neu
+starten. Geänderte Dateien werden unter `.zotero/backups/mcp-…/` gesichert.
 Einrichtung, Freigaben und tatsächlich geprüfte Ergebnisse: [MCP mit Codex und Claude](MCP.md).
 Die vollständige Aufgabenliste steht in [PROJEKTSTATUS.md](../PROJEKTSTATUS.md).
 
