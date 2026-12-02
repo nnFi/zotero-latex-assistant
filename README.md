@@ -1,99 +1,99 @@
 # Zotero LaTeX Assistant
 
-**Deine Zotero-Literatur direkt im LaTeX-Projekt.**
-Quellen in VS Code auswählen, in die Projektbibliografie übernehmen und beim
-Schreiben zitieren. Zotero läuft dafür auf deinem Rechner.
+**Your Zotero references, right inside your LaTeX project.**
+Select sources in VS Code, add them to your project bibliography, and cite them
+as you write. Zotero runs locally on your computer.
 
-**MCP einrichten:** [Kurzanleitung für VS Code und Cursor](MCP-README.md) –
-Automatische Ablage der Serverdatei im Projekt und Verbindung zum KI-Client.
+**Set up MCP:** [Quick start for VS Code and Cursor](MCP-README.md) –
+Automatically copy the server file into your project and connect your AI client.
 
-## Funktionen
+## Features
 
-| Funktion | Das kannst du damit machen |
+| Feature | What you can do |
 | --- | --- |
-| **Bibliotheken durchsuchen** | Persönliche Bibliothek, Gruppen und Sammlungen in der Zotero-Seitenleiste öffnen. |
-| **Quellen auswählen** | Nach Titel, Autor, Jahr oder DOI filtern und Quellen per Häkchen in deine `.bib` übernehmen. |
-| **Direkt zitieren** | Quellen am Cursor einfügen – auf Wunsch mit Seitenzahl und einem Zusatz wie „vgl.“. Fehlende Quellen werden dabei importiert. |
-| **Bibliografie einrichten** | Bibliothek, `.bib`-Datei und einen lokal installierten BibLaTeX-Stil unabhängig auswählen. |
-| **Literaturdaten aktualisieren** | Änderungen aus Zotero ausdrücklich in die Projektbibliografie übernehmen; Zitier-Schlüssel bleiben stabil. |
-| **DOI und Titel suchen** | Publikationen über Crossref finden, Metadaten ansehen und die DOI kopieren. |
-| **Mit KI arbeiten · optional** | VS Code / Copilot, Codex, Claude oder Cursor über den lokalen MCP-Server mit Recherche, Quellennotizen und PDF-Weitergabe verbinden. |
-| **TikZ-Grafiken mit KI erstellen** | Eine Bildvorlage im KI-Chat beschreiben lassen und den erzeugten TikZ-Code über `tikz_render` prüfen. Der MCP legt `figures/` automatisch an und liefert PDF und PNG-Vorschau. |
+| **Browse libraries** | Open your personal library, groups, and collections in the Zotero sidebar. |
+| **Select sources** | Filter by title, author, year, or DOI and use checkboxes to add sources to your `.bib` file. |
+| **Cite as you write** | Insert citations at the cursor, optionally with page numbers and a prefix such as “cf.”. Missing sources are imported automatically. |
+| **Set up your bibliography** | Choose a library, a `.bib` file, and a locally installed BibLaTeX style independently. |
+| **Update reference metadata** | Explicitly apply changes from Zotero to your project bibliography while keeping citation keys stable. |
+| **Search by DOI or title** | Find publications through Crossref, inspect their metadata, and copy the DOI. |
+| **Work with AI · optional** | Connect VS Code / Copilot, Codex, Claude, or Cursor through the local MCP server for research, source notes, and PDF access. |
+| **Create TikZ graphics with AI** | Have your AI chat describe a reference image and check the generated TikZ code with `tikz_render`. The MCP server creates `figures/` automatically and returns a PDF and PNG preview. |
 
-Quellen und Anhänge bearbeitest du wie gewohnt in Zotero. **Open in Zotero**
-öffnet den passenden Eintrag aus der Quellenliste.
+Edit sources and attachments in Zotero as usual. **Open in Zotero** opens the
+corresponding item from the source list.
 
-Für TikZ brauchst du lokal TeX mit dem Paket `pgf` sowie Popplers
-`pdftoppm`. Benannte Schriften verwenden LuaLaTeX oder XeLaTeX mit `fontspec`.
-Eine mitgegebene Schrift hat Vorrang; andernfalls liest der MCP die
-Schrifteinstellungen aus der LaTeX-Hauptdatei. Die KI-Anwendung erkennt die
-Bildvorlage; der MCP rendert den Code und speichert ihn als `figures/<name>.tikz` im ausdrücklich
-gewählten LaTeX-Projekt. Ein `input/`-Ordner ist nicht erforderlich:
-`\input{figures/ablauf.tikz}` bindet die Datei ein.
-[Aufruf, Voraussetzungen und Dateiverhalten](docs/MCP.md#tikz-grafiken-im-latex-projekt).
+For TikZ, you need a local TeX installation with the `pgf` package and Poppler's
+`pdftoppm`. Named fonts use LuaLaTeX or XeLaTeX with `fontspec`.
+An explicitly supplied font takes precedence; otherwise, the MCP server reads
+the font settings from the main LaTeX file. The AI application interprets the
+reference image; the MCP server renders the code and saves it as
+`figures/<name>.tikz` in the explicitly selected LaTeX project. An `input/`
+folder is not required: use `\input{figures/workflow.tikz}` to include the file.
+[Usage, requirements, and file handling](docs/MCP.md#tikz-grafiken-im-latex-projekt).
 
-### So sieht eine Zitation aus
+### What a citation looks like
 
-Über **Cite …** wählst du eine Quelle und ergänzt bei Bedarf Seitenzahl und
-Zusatz. Die Extension fügt beispielsweise Folgendes ein:
+Use **Cite …** to select a source and optionally add page numbers and a prefix.
+For example, the extension inserts:
 
 ```latex
-\parencite[vgl.][14–16]{Mueller2024}
+\parencite[cf.][14–16]{Mueller2024}
 ```
 
-Den Befehl für neue Zitationen wählst du im Zahnradmenü unter
+Choose the command for new citations in the gear menu under
 **Change citation command**:
 
-| Befehl | Verwendung |
+| Command | Usage |
 | --- | --- |
-| `\parencite{quelle}` | Quellenangabe in Klammern, z. B. (Müller, 2024). |
-| `\textcite{quelle}` | Autor im Satz, z. B. Müller (2024). |
-| `\autocite{quelle}` | Darstellung nach der `autocite`-Einstellung deines Dokuments, etwa in Klammern oder als Fußnote. |
+| `\parencite{source}` | Parenthetical citation, e.g. (Müller, 2024). |
+| `\textcite{source}` | Author as part of the sentence, e.g. Müller (2024). |
+| `\autocite{source}` | Formatting follows your document's `autocite` setting, such as parentheses or a footnote. |
 
-Der **Zitierstil** bestimmt die Darstellung; der **Zitierbefehl** bestimmt, wie
-sich die Angabe in deinen Text einfügt. Die Beispiele oben gelten für einen
-Autor-Jahr-Stil.
+The **citation style** controls formatting; the **citation command** controls
+how the citation fits into your text. The examples above use an author–year
+style.
 
 ---
 
 ## Installation
 
-### Vollständige Liste der benötigten Programme
+### Complete list of required software
 
-| Bestandteil | Wann brauchst du ihn? |
+| Component | When do you need it? |
 | --- | --- |
-| **Aktuelles VS Code** | Für die Extension; diese benötigt mindestens Version 1.95. Verwende für aktuelle weitere Erweiterungen ein aktuelles VS Code. |
-| **Zotero Desktop** | Für deine Literatur und die lokale Verbindung. Für Schreibzugriffe durch die KI ist Zotero 10 oder neuer erforderlich. |
-| **Zotero LaTeX Assistant** | Unsere VS-Code-Extension, installiert aus der `.vsix`-Datei. |
-| **TeX-Distribution** | Zum Erstellen deiner LaTeX-PDFs; beispielsweise TeX Live unter Linux/Windows oder MacTeX unter macOS. |
-| **BibLaTeX und Biber** | LaTeX-Paket und Programm für Literaturverzeichnisse; werden über die TeX-Distribution bzw. den Paketmanager installiert. |
-| **`kpsewhich`** | Bestandteil der TeX-Distribution; die Extension benötigt es zum Finden installierter Zitierstile. |
-| **LaTeX Workshop und `latexmk`** | Empfohlen für das Bauen und die PDF-Vorschau in VS Code. LaTeX Workshop ist eine VS-Code-Extension; `latexmk` gehört zur TeX-Installation. |
-| **Better BibTeX for Zotero** | Zusätzliches Zotero-Plugin für den standardmäßig verwendeten Export. Es wird **nicht mit Zotero mitgeliefert**. Alternativ ist der native Zotero-Export möglich. |
-| **Node.js und ein MCP-fähiger KI-Client** | Nur für die optionale KI-Anbindung: Node.js ab Version 20, bei Neuinstallation eine aktuelle LTS-Version; dazu beispielsweise Codex, Claude Code oder Cursor. |
+| **Up-to-date VS Code** | Required for the extension, which needs at least version 1.95. Use a current VS Code release for compatibility with other extensions. |
+| **Zotero Desktop** | Required for your references and the local connection. AI write access requires Zotero 10 or later. |
+| **Zotero LaTeX Assistant** | This VS Code extension, installed from the `.vsix` file. |
+| **TeX distribution** | Required to build your LaTeX PDFs, for example TeX Live on Linux/Windows or MacTeX on macOS. |
+| **BibLaTeX and Biber** | The LaTeX package and bibliography processor, installed through your TeX distribution or package manager. |
+| **`kpsewhich`** | Part of the TeX distribution; the extension uses it to find installed citation styles. |
+| **LaTeX Workshop and `latexmk`** | Recommended for building and previewing PDFs in VS Code. LaTeX Workshop is a VS Code extension; `latexmk` is part of the TeX installation. |
+| **Better BibTeX for Zotero** | An additional Zotero plugin used by the default exporter. It is **not included with Zotero**. You can use Zotero's native exporter instead. |
+| **Node.js and an MCP-compatible AI client** | Only needed for optional AI integration: Node.js 20 or later, preferably a current LTS release for a new installation, plus a client such as Codex, Claude Code, or Cursor. |
 
-### TeX und die LaTeX-Werkzeuge installieren
+### Install TeX and the LaTeX tools
 
-- **Fedora:** Die folgenden Pakete decken eine grundlegende LaTeX-Installation,
-  BibLaTeX, Biber, `kpsewhich` und `latexmk` ab:
+- **Fedora:** The following packages cover a basic LaTeX installation,
+  BibLaTeX, Biber, `kpsewhich`, and `latexmk`:
 
   ```sh
   sudo dnf install texlive-scheme-basic texlive-biblatex texlive-kpathsea biber latexmk
   ```
 
-- **Andere Linux-Systeme / Windows:** [TeX Live installieren](https://tug.org/texlive/quickinstall.html).
-- **macOS:** [MacTeX installieren](https://www.tug.org/mactex/).
+- **Other Linux distributions / Windows:** [Install TeX Live](https://tug.org/texlive/quickinstall.html).
+- **macOS:** [Install MacTeX](https://www.tug.org/mactex/).
 
-**Windows mit MiKTeX:** Wenn du statt TeX Live MiKTeX verwendest, zusätzlich
-[Strawberry Perl](https://strawberryperl.com/) installieren. MiKTeX liefert Perl
-nicht mit; `latexmk` benötigt es für den üblichen PDF-Build mit LaTeX Workshop.
-Nach der Installation VS Code vollständig neu starten und im VS-Code-Terminal
-`perl --version` sowie `latexmk -v` prüfen.
-[Hinweise von LaTeX Workshop](https://github.com/James-Yu/LaTeX-Workshop/wiki/Install).
+**Windows with MiKTeX:** If you use MiKTeX instead of TeX Live, also install
+[Strawberry Perl](https://strawberryperl.com/). MiKTeX does not include Perl,
+which `latexmk` needs for the usual PDF build with LaTeX Workshop.
+After installation, restart VS Code completely and check `perl --version` and
+`latexmk -v` in the VS Code terminal.
+[LaTeX Workshop installation notes](https://github.com/James-Yu/LaTeX-Workshop/wiki/Install).
 
-Zusätzliche Schriften, Sprach- oder Stilpakete hängen von deiner Dokumentvorlage ab.
-Nach der Installation müssen die Programme im Terminal von VS Code erreichbar sein.
-VS Code gegebenenfalls neu starten. Prüfen mit:
+Additional fonts, language packages, or style packages depend on your document
+template. After installation, the programs must be available in the VS Code
+terminal. Restart VS Code if needed. Check with:
 
 ```sh
 pdflatex --version
@@ -104,229 +104,227 @@ kpsewhich authoryear.bbx
 kpsewhich authoryear.cbx
 ```
 
-Die ersten drei Befehle sollen Versionsangaben ausgeben, die letzten drei
-Dateipfade. Für einen anderen Zitierstil müssen dessen `.bbx`- und `.cbx`-Dateien
-installiert sein. [TeX-Live-Grundpaket für Fedora](https://packages.fedoraproject.org/pkgs/texlive/texlive-scheme-basic/).
+The first three commands should print version information; the last three
+should print file paths. For a different citation style, its `.bbx` and `.cbx`
+files must be installed. [TeX Live basic package for Fedora](https://packages.fedoraproject.org/pkgs/texlive/texlive-scheme-basic/).
 
-### Wenn keine Zitierstile angezeigt werden
+### If no citation styles appear
 
-Normalerweise findet die Extension installierte BibLaTeX-Stile automatisch.
-Unter macOS versucht sie zusätzlich `/Library/TeX/texbin/kpsewhich`, wenn der
-Standardbefehl `kpsewhich` nicht gefunden wird. Ein ausdrücklich eingestellter
-Programmpfad hat Vorrang. Diese Erkennung gilt für die Zitierstilauswahl;
-zum PDF-Bauen muss auch LaTeX Workshop die TeX-Programme erreichen können.
-Du wählst sie unter **Zotero-Zahnrad → Change BibLaTeX citation style** aus;
-einen TeX-Pfad musst du nur einstellen, wenn die automatische Suche scheitert.
+The extension normally finds installed BibLaTeX styles automatically.
+On macOS, it also tries `/Library/TeX/texbin/kpsewhich` if the default
+`kpsewhich` command cannot be found. An explicitly configured executable path
+takes precedence. This detection applies to the citation style picker; LaTeX
+Workshop must also be able to access the TeX programs to build PDFs.
+Select a style under **Zotero gear menu → Change BibLaTeX citation style**.
+You only need to configure a TeX executable path if automatic detection fails.
 
-1. Im VS-Code-Terminal `kpsewhich biblatex.sty` ausführen. Gibt der Befehl einen
-   Dateipfad aus, ist BibLaTeX für dieses Terminal auffindbar. Für einen Stil
-   müssen außerdem beide Dateien vorhanden sein, etwa `authoryear.bbx` und
-   `authoryear.cbx` aus den Prüfkommandos oben.
-2. Wird der Befehl nicht gefunden, die TeX-Installation und deren Programm-Pfad
-   prüfen; VS Code nach der Installation vollständig neu starten.
-3. Falls die Extension das Programm weiterhin nicht findet, die VS-Code-
-   **Einstellungen** öffnen und nach **`zoteroLatexAssistant.kpsewhichPath`** suchen.
-   Dort den vollständigen Pfad zur Programmdatei eintragen:
-   - **macOS mit MacTeX:** normalerweise `/Library/TeX/texbin/kpsewhich`;
-     dieser Standardpfad wird bei automatischer Suche bereits versucht.
-   - **Windows:** die Datei `kpsewhich.exe` im Programmordner deiner
-     TeX-Installation auswählen bzw. deren vollständigen Pfad kopieren.
-   - **Linux:** den vollständigen Programmpfad verwenden, beispielsweise
+1. Run `kpsewhich biblatex.sty` in the VS Code terminal. If the command prints
+   a file path, BibLaTeX is available in that terminal. Both files for a style
+   must also be present, such as `authoryear.bbx` and `authoryear.cbx` from the
+   checks above.
+2. If the command is not found, check the TeX installation and its executable
+   search path; restart VS Code completely after installation.
+3. If the extension still cannot find the program, open VS Code **Settings**
+   and search for **`zoteroLatexAssistant.kpsewhichPath`**. Enter the full path
+   to the executable:
+   - **macOS with MacTeX:** usually `/Library/TeX/texbin/kpsewhich`;
+     automatic detection already tries this default path.
+   - **Windows:** select `kpsewhich.exe` in your TeX installation's program
+     folder or copy its full path.
+   - **Linux:** use the full executable path, for example
      `/usr/bin/kpsewhich`.
-4. Die Zitierstilauswahl erneut öffnen. Fehlt nur ein bestimmter Stil, dessen
-   BibLaTeX-Paket über die TeX-Distribution nachinstallieren.
+4. Open the citation style picker again. If only a specific style is missing,
+   install its BibLaTeX package through your TeX distribution.
 
-Wenn das Terminal das Programm bereits findet, liefert `command -v kpsewhich`
-unter Linux/macOS bzw. `(Get-Command kpsewhich.exe).Source` in Windows-PowerShell
-den vollständigen Pfad. Den Pfad ohne zusätzliche Anführungszeichen in das
-Einstellungsfeld eintragen.
-[MacTeX-Programmpfad](https://www.tug.org/mactex/multipletexdistributions.html).
+If the terminal already finds the program, `command -v kpsewhich` on Linux/macOS
+or `(Get-Command kpsewhich.exe).Source` in Windows PowerShell returns its full
+path. Enter the path in the setting without additional quotation marks.
+[MacTeX executable path](https://www.tug.org/mactex/multipletexdistributions.html).
 
-### Zotero und Better BibTeX einrichten
+### Set up Zotero and Better BibTeX
 
-1. Zotero Desktop installieren und starten. Unter **Einstellungen → Erweitert**
-   die Kommunikation mit anderen Anwendungen auf diesem Computer erlauben.
-   Zotero muss während der Nutzung der Extension laufen.
-2. Auf der [Better-BibTeX-Downloadseite](https://github.com/retorquere/zotero-better-bibtex/releases/latest)
-   unter **Assets** die zur Zotero-Version passende Datei
-   **`zotero-better-bibtex-….xpi`** herunterladen.
-   In Firefox **Rechtsklick → Ziel speichern unter …** verwenden.
-3. In **Zotero → Werkzeuge → Plugins** oben rechts auf das **Zahnrad** klicken
-   und **Plugin aus Datei installieren …** wählen.
-4. Die heruntergeladene `.xpi`-Datei auswählen, die Installation bestätigen und
-   Zotero neu starten, falls dazu aufgefordert.
-5. In der Plugin-Liste prüfen, dass **Better BibTeX** aktiviert ist.
+1. Install and start Zotero Desktop. Under **Settings → Advanced**, allow
+   communication with other applications on this computer.
+   Zotero must be running while you use the extension.
+2. On the [Better BibTeX download page](https://github.com/retorquere/zotero-better-bibtex/releases/latest),
+   download the **`zotero-better-bibtex-….xpi`** file matching your Zotero
+   version from **Assets**. In Firefox, use **Right-click → Save Link As …**.
+3. In **Zotero → Tools → Plugins**, click the **gear icon** in the top right
+   and choose **Install Plugin From File …**.
+4. Select the downloaded `.xpi` file, confirm the installation, and restart
+   Zotero if prompted.
+5. Check that **Better BibTeX** is enabled in the plugin list.
 
-[Offizielle Better-BibTeX-Anleitung](https://retorque.re/zotero-better-bibtex/installation/)
-und [Zotero-Einstellung für die lokale API](https://www.zotero.org/support/dev/web_api/v3/local_api).
+[Official Better BibTeX instructions](https://retorque.re/zotero-better-bibtex/installation/)
+and [Zotero local API setting](https://www.zotero.org/support/dev/web_api/v3/local_api).
 
-Ohne Better BibTeX kannst du beim ersten Import oder Zitieren **Use Zotero export**
-wählen. Damit nutzt dieses Projekt den nativen Zotero-Export. Für lokale
-Lesezugriffe brauchst du keinen API-Schlüssel.
+Without Better BibTeX, you can select **Use Zotero export** when importing or
+citing for the first time. This makes the project use Zotero's native exporter.
+You do not need an API key for local read access.
 
-### VS-Code-Erweiterungen installieren
+### Install the VS Code extensions
 
-1. In VS Code die Erweiterungsansicht öffnen (**Strg+Umschalt+X**).
-   Im Menü **… → Install from VSIX…** die Datei
-   `zotero-latex-assistant-latest.vsix` auswählen. Diese Datei liegt immer als
-   aktuelle installierbare Version im Repository.
-   Der aktuelle eigenständig ausführbare MCP-Server liegt zusätzlich als
-   `mcp-latest.cjs` im Repository und wird mit `npm run package` aktualisiert.
-   Für die Einrichtung über die Erweiterung genügt die VSIX: Sie bringt den Server mit.
-2. In der Erweiterungsansicht **LaTeX Workshop** von **James Yu** installieren,
-   wenn du LaTeX-Dateien in VS Code bauen und PDFs ansehen möchtest.
-3. Deinen LaTeX-Projektordner in VS Code öffnen und links auf das
-   **Zotero-Buchsymbol** klicken.
+1. Open the Extensions view in VS Code (**Ctrl+Shift+X**).
+   From **… → Install from VSIX…**, select
+   `zotero-latex-assistant-latest.vsix`. This file always contains the current
+   installable version in the repository.
+   The current standalone MCP server is also available as `mcp-latest.cjs`
+   in the repository and is updated by `npm run package`.
+   For setup through the extension, the VSIX is sufficient: it includes the server.
+2. In the Extensions view, install **LaTeX Workshop** by **James Yu** if you
+   want to build LaTeX files and view PDFs in VS Code.
+3. Open your LaTeX project folder in VS Code and click the **Zotero book icon**
+   on the left.
 
-[Installationshinweise für LaTeX Workshop](https://github.com/James-Yu/LaTeX-Workshop/wiki/Install).
+[LaTeX Workshop installation instructions](https://github.com/James-Yu/LaTeX-Workshop/wiki/Install).
 
-### Nur bei KI-Nutzung: Node.js und KI-Client
+### For AI integration only: Node.js and an AI client
 
-1. Eine aktuelle LTS-Version von [Node.js](https://nodejs.org/en/download)
-   installieren. Technisches Minimum für den gebündelten MCP-Server ist Node.js 20.
-   Im Terminal muss `node --version` eine passende Version ausgeben.
-2. Deinen gewünschten MCP-fähigen KI-Client installieren bzw. dessen Erweiterung
-   und Zugang einrichten. **Ein Client genügt**; du brauchst nicht Codex, Claude
-   und Cursor gemeinsam.
-3. Im Zotero-Zahnradmenü den passenden **Set up … MCP connection**-Befehl wählen.
-   Die Erweiterung legt den mitgelieferten Server automatisch unter
-   `.zotero/mcp/server.cjs` im gewählten Projekt ab und konfiguriert den Client.
-   [Vollständige MCP-Einrichtung](MCP-README.md).
+1. Install a current LTS release of [Node.js](https://nodejs.org/en/download).
+   The bundled MCP server requires at least Node.js 20.
+   Running `node --version` in the terminal must show a supported version.
+2. Install your preferred MCP-compatible AI client, or set up its extension
+   and account access. **One client is enough**; you do not need Codex, Claude,
+   and Cursor together.
+3. In the Zotero gear menu, choose the appropriate **Set up … MCP connection**
+   command. The extension automatically places the bundled server at
+   `.zotero/mcp/server.cjs` in the selected project and configures the client.
+   [Full MCP setup guide](MCP-README.md).
 
-Für die Nutzung der fertigen VSIX musst du weder `npm install` ausführen noch
-Python, OCR-Software oder einen separaten PDF-Extraktor installieren. Nur die
-optionale PDF-zu-Markdown-Funktion benötigt Python 3.11+; im Zotero-Zahnrad
-unter **PDF-to-Markdown / OCR models** lassen sich Modellwahl und Downloadgröße
-prüfen und ein Modell projektlokal unter `.zotero/ocr/` installieren. Die
-Aktivierung und Modellwahl stehen in `.zotero/config.json`.
-[Einrichtung und MCP-Verhalten](docs/MCP.md#project-local-pdf-to-markdown).
+To use the prebuilt VSIX, you do not need to run `npm install` or install
+Python, OCR software, or a separate PDF extractor. Only the optional
+PDF-to-Markdown feature requires Python 3.11+. Under **PDF-to-Markdown / OCR models**
+in the Zotero gear menu, you can review model options and download sizes and
+install a model locally in your project under `.zotero/ocr/`. Activation and
+model selection are stored in `.zotero/config.json`.
+[Setup and MCP behavior](docs/MCP.md#project-local-pdf-to-markdown).
 
-### Projekt in drei Schritten einrichten
+### Set up a project in three steps
 
-Öffne das **Zahnrad** in der Zotero-Seitenleiste und wähle:
+Open the **gear menu** in the Zotero sidebar and choose:
 
-1. **Set library** → deine Bibliothek oder eine Sammlung verbinden.
-2. **Set .bib file** → eine vorhandene Datei auswählen oder einen neuen
-   Projektpfad angeben, z. B. `literatur.bib`.
-3. **Change BibLaTeX citation style** → einen installierten Stil auswählen,
-   z. B. `authoryear` oder `numeric`, sofern vorhanden.
+1. **Set library** → connect your library or a collection.
+2. **Set .bib file** → select an existing file or specify a new project path,
+   e.g. `literatur.bib`.
+3. **Change BibLaTeX citation style** → select an installed style,
+   e.g. `authoryear` or `numeric`, if available.
 
-Du kannst diese Einstellungen auch in anderer Reihenfolge festlegen. Die
-Extension speichert sie für dein Projekt und ergänzt bei vollständigen
-LaTeX-Hauptdokumenten fehlende BibLaTeX-Einbindungen und die Literaturausgabe.
-Speichere offene Dateiänderungen vor der Einrichtung.
+You can configure these settings in any order. The extension saves them for
+your project and, for complete main LaTeX documents, adds missing BibLaTeX
+setup commands and the command that prints the bibliography. Save any open
+file changes before setup.
 
-Lokale Dateipfade werden unter Windows, macOS und Linux verarbeitet: Die
-`.bib` wählst du innerhalb deines Projekts aus. Die MCP-Einrichtung kopiert
-den mitgelieferten Server automatisch nach `.zotero/mcp/server.cjs`. Bei PDF-Anhängen verwendet der MCP den von Zotero gemeldeten
-lokalen Speicherort. Die PDF muss auf diesem Rechner verfügbar und lesbar sein;
-es wird nicht die ganze Festplatte nach Dateien durchsucht.
+Local file paths work on Windows, macOS, and Linux: select the `.bib` file
+within your project. MCP setup automatically copies the bundled server to
+`.zotero/mcp/server.cjs`. For PDF attachments, the MCP server uses the local
+storage location reported by Zotero. The PDF must be available and readable
+on this computer; the server does not search the entire disk for files.
 
 ---
 
-## Im Alltag
+## Everyday use
 
-### Quellen in die Bibliografie übernehmen
+### Add sources to the bibliography
 
-1. In der Seitenleiste eine Bibliothek oder Sammlung anklicken.
-2. Gewünschte Quellen in der Liste **anhaken**.
-3. **Update project .bib** wählen, um die Auswahl zu übernehmen.
+1. Click a library or collection in the sidebar.
+2. **Check** the sources you want in the list.
+3. Choose **Update project .bib** to apply your selection.
 
-Bereits enthaltene Quellen sind angehakt. Der Textfilter verändert nur die
-Anzeige; übernommen wird die gesamte Auswahl der geöffneten Liste.
+Sources already included are checked. The text filter only changes what is
+displayed; the full selection from the open list is applied.
 
-> **Beim Abwählen beachten:** Nach **Update project .bib** werden abgewählte
-> Quellen aus der Projektbibliografie und ihre Zitierverweise aus den
-> LaTeX-Dateien entfernt. Speichere offene Änderungen vorher. Die Extension
-> sichert die betroffenen Dateien unter `.zotero/backups/`.
+> **When unchecking sources:** After **Update project .bib**, unchecked sources
+> are removed from the project bibliography, and their citations are removed
+> from the LaTeX files. Save open changes first. The extension backs up affected
+> files under `.zotero/backups/`.
 
-### Beim Schreiben zitieren
+### Cite as you write
 
-1. Eine gespeicherte `.tex`-Datei im Projekt öffnen und den Cursor setzen.
-2. **Rechtsklick → Cite …** wählen und die Quelle suchen.
-3. Optional eine Seitenzahl oder Fundstelle eingeben, danach einen Zusatz.
-   Ohne Angabe jeweils mit **Enter** fortfahren.
+1. Open a saved `.tex` file in the project and place the cursor.
+2. Choose **Right-click → Cite …** and search for the source.
+3. Optionally enter a page number or locator, followed by a prefix.
+   Press **Enter** at either prompt to leave it blank.
 
-Alternativ öffnet **Zotero: Cite …** in der Befehlspalette die Suche.
-Fehlt die Quelle in deiner `.bib`, wird sie beim Zitieren übernommen.
+Alternatively, open the search with **Zotero: Cite …** in the Command Palette.
+If the source is missing from your `.bib` file, it is added when you cite it.
 
-### Änderungen aus Zotero übernehmen
+### Apply changes from Zotero
 
-- **Refresh list** lädt Quellen und Anhangshinweise neu.
-- **Zotero: Update .bib manually** übernimmt die aktuellen Metadaten der
-  zugeordneten Quellen aus Zotero. Beim reinen Synchronisieren der Häkchen
-  bleiben vorhandene Bib-Felder und manuelle Ergänzungen erhalten.
-- **Open in Zotero** öffnet eine Quelle zur Bearbeitung in Zotero.
+- **Refresh list** reloads sources and attachment indicators.
+- **Zotero: Update .bib manually** applies the latest metadata from Zotero for
+  linked sources. Simply synchronizing checkboxes preserves existing BibTeX
+  fields and manual additions.
+- **Open in Zotero** opens a source for editing in Zotero.
 
-### KI-Unterstützung einrichten · optional
+### Set up AI assistance · optional
 
-Im Zahnradmenü den passenden **Set up … MCP connection**-Befehl für
-VS Code / Copilot, Codex, Claude oder Cursor wählen. Die Erweiterung kopiert den
-Server aus der installierten VSIX nach `.zotero/mcp/server.cjs` im gewählten Projekt
-und trägt dessen Pfad in die passende Client-Konfiguration ein. Ein separater
-Download oder Dateidialog entfällt. Voraussetzung ist **Node.js ab Version 20**.
+In the gear menu, choose the appropriate **Set up … MCP connection** command
+for VS Code / Copilot, Codex, Claude, or Cursor. The extension copies the server
+from the installed VSIX to `.zotero/mcp/server.cjs` in the selected project and
+adds its path to the appropriate client configuration. No separate download
+or file picker is needed. **Node.js 20 or later** is required.
 
-Nach einem Update der Erweiterung denselben Einrichtungsbefehl erneut ausführen
-und den MCP im Client neu starten. Dabei wird die Projektkopie aktualisiert.
-Bestehende geänderte Dateien werden unter `.zotero/backups/mcp-…/` gesichert;
-ungespeicherte Änderungen an Serverdatei oder Client-Konfiguration zuerst speichern.
+After updating the extension, run the same setup command again and restart
+the MCP server in your client. This updates the project copy.
+Existing modified files are backed up under `.zotero/backups/mcp-…/`; save any
+unsaved changes to the server file or client configuration first.
 
-Für Copilot: Über **MCP: List Servers** den Server `zotero_latex_assistant` starten,
-im Chat den **Agent-Modus** wählen und die Zotero-Werkzeuge aktivieren.
-[Schritt-für-Schritt-Anleitung](MCP-README.md#vs-code-mit-copilot).
+For Copilot: start the `zotero_latex_assistant` server through **MCP: List Servers**,
+select **Agent mode** in chat, and enable the Zotero tools.
+[Step-by-step guide](MCP-README.md#vs-code-mit-copilot).
 
-Der Agent kann unter anderem Quellen recherchieren, Notizen bearbeiten,
-Literatur über DOI oder ISBN übernehmen und PDFs erhalten. Die MCP-Recherche
-nutzt OpenAlex mit Crossref-Fallback. Der Agent kann einzelne Referenzen und
-Literaturverzeichnisse prüfen, Zitationsdaten abrufen und öffentlich verfügbare
-Volltexte über OpenAlex, Publikationsseiten und Repositorien suchen. Mit
-`zotero_check_sources` prüft er Zotero-Quellen bei PubCheck auf passende Literaturangaben
-und Rückzugswarnungen und ruft die Zahl der Zitationen durch andere Publikationen
-separat bei Crossref über DOI oder einen eindeutigen ISBN-Treffer ab. Das prüft bibliografische Angaben, keine wissenschaftlichen
-Aussagen; fehlende Zitationszahlen werden als unbekannt ausgewiesen.
-`zotero_check_candidate` bietet dieselbe Prüfung für recherchierte Quellen vor
-dem Import, auch ohne laufendes Zotero. Dadurch kann die KI widersprüchliche
-Angaben erkennen, bevor sie eine Quelle übernimmt.
-[Recherche und Volltext](docs/RESEARCH_WORKFLOW.md) ·
-[Einrichtung, Freigaben und Beispiele](docs/MCP.md#voraussetzungen-und-einrichtung).
+The agent can research sources, edit notes, import references by DOI or ISBN,
+and receive PDFs. MCP research uses OpenAlex with Crossref as a fallback.
+The agent can check individual references and bibliographies, retrieve citation
+data, and find publicly available full texts through OpenAlex, publication
+pages, and repositories. With `zotero_check_sources`, it checks Zotero sources
+through PubCheck for matching bibliographic details and retraction warnings,
+and separately retrieves citation counts from Crossref using a DOI or an
+unambiguous ISBN match. This checks bibliographic information, not scientific
+claims; missing citation counts are reported as unknown.
+`zotero_check_candidate` provides the same checks for researched sources before
+import, even when Zotero is not running. This lets the AI identify conflicting
+information before importing a source.
+[Research and full text](docs/RESEARCH_WORKFLOW.md) ·
+[Setup, permissions, and examples](docs/MCP.md#voraussetzungen-und-einrichtung).
 
-Der MCP kann auch **eigenständig mit Zotero** laufen, ohne VS Code oder
-LaTeX-Projekt. Wenn ein Schreibprojekt angegeben ist, prüft er seine Einstellungen,
-kann die Zotero-Zuordnung selbst speichern und ausgewählte Quellen in eine
-vorhandene `.bib` übernehmen. Eine `.tex`-Datei ist dafür nicht erforderlich.
-[Eigenständiger MCP und optionaler Bib-Import](docs/MCP.md#zotero-eigenständig-und-optional-mit-schreibprojekt).
+The MCP server can also run **standalone with Zotero**, without VS Code or a
+LaTeX project. When a writing project is specified, it checks the settings,
+can save the Zotero library or collection selection itself, and can add
+selected sources to an existing `.bib` file. No `.tex` file is required.
+[Standalone MCP and optional bibliography import](docs/MCP.md#zotero-eigenständig-und-optional-mit-schreibprojekt).
 
-## Hilfe
+## Help
 
-| Problem | Nächster Schritt |
+| Problem | Next step |
 | --- | --- |
-| **Zotero ist nicht erreichbar** | Zotero starten, die lokale API erlauben und **Zotero: Check connection** ausführen. |
-| **Import verlangt Better BibTeX** | Das Plugin aktivieren oder **Use Zotero export** auswählen, wenn die Option angeboten wird. |
-| **Kein Zitierstil wird angezeigt** | [TeX-Installation prüfen und bei Bedarf den Programmpfad einstellen](#wenn-keine-zitierstile-angezeigt-werden). |
-| **Eine Datei lässt sich nicht ändern** | Offene Änderungen speichern und den Vorgang erneut starten. |
-| **Du brauchst die Fehlermeldung** | **Ansicht → Ausgabe → Zotero LaTeX Assistant** öffnen. |
+| **Zotero cannot be reached** | Start Zotero, allow the local API, and run **Zotero: Check connection**. |
+| **Import requires Better BibTeX** | Enable the plugin or select **Use Zotero export** when the option is offered. |
+| **No citation styles appear** | [Check your TeX installation and configure the executable path if needed](#if-no-citation-styles-appear). |
+| **A file cannot be modified** | Save open changes and try again. |
+| **You need the error message** | Open **View → Output → Zotero LaTeX Assistant**. |
 
-Alle Zotero-Befehle findest du in der Befehlspalette (**Strg+Umschalt+P**).
+All Zotero commands are available in the Command Palette (**Ctrl+Shift+P**).
 
-**Mehr Details:** [Technische Referenz](docs/REFERENZ.md) ·
-[MCP mit Codex und Claude](docs/MCP.md) ·
-[Entwicklung starten](docs/REFERENZ.md#entwicklung-starten)
+**More details:** [Technical reference](docs/REFERENZ.md) ·
+[MCP with Codex and Claude](docs/MCP.md) ·
+[Getting started with development](docs/REFERENZ.md#entwicklung-starten)
 
 ---
 
-## Lizenz
+## License
 
-Der eigene Code und die Dokumentation stehen unter der **MIT-Lizenz**
-(siehe `LICENSE`, Copyright © 2026 Finn Plaßmeier).
-Eingebundene Bibliotheken und übernommene Sprachdaten behalten ihre jeweiligen
-Lizenzen. Die CSL-Sprachdaten stehen unter **CC BY-SA 3.0**.
-Die vollständigen Lizenztexte und Herkunftshinweise stehen in
+The project's own code and documentation are licensed under the **MIT License**
+(see [LICENSE](LICENSE), Copyright © 2026 Finn Plaßmeier).
+Bundled libraries and incorporated locale data retain their respective
+licenses. The CSL locale data are licensed under **CC BY-SA 3.0**.
+Full license texts and attribution details are available in
 [Third-party notices](THIRD-PARTY-NOTICES.md).
 
-Beim Paketbau werden diese Dateien in die VSIX aufgenommen. Die vollständigen
-Lizenztexte werden zusätzlich direkt in die JavaScript-Bundles eingebettet, damit sie
-auch beim einzelnen Weitergeben von `mcp-latest.cjs` erhalten bleiben.
+These files are included in the VSIX when packaging. Full license texts are
+also embedded directly in the JavaScript bundles so they are preserved when
+`mcp-latest.cjs` is distributed on its own.
 
-## Versionsverlauf
+## Version history
 
-Die Änderungen je Version stehen im [Changelog](CHANGELOG.md).
+See the [Changelog](CHANGELOG.md) for changes in each version.
